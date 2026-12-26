@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>zControl · 原型 ↔ Compose 逐项对照</title>
+<style>
+:root{--l0:#f7f8fa;--l1:#f1f3f6;--l2:#eef0f4;--l3:#e6eaf0;--l4:#dce3ec;--ink:#1e2430;--muted:#6b7585;--blue:#3b4a6b;--cyan:#2b7fb8;--green:#2e9e7b;--coral:#e06a5a}
+*{box-sizing:border-box}body{margin:0;background:var(--l0);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;font-weight:400;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:var(--l2);border-radius:20px;padding:14px 16px}.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:24px;font-weight:500;margin-top:2px}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.f{border:0;border-radius:999px;padding:7px 14px;background:var(--l3);color:var(--muted);font-size:12px;cursor:pointer}
+.f.on{background:var(--blue);color:#fff}
+.group{margin-bottom:22px}
+.gtitle{font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gtitle:after{content:"";height:1px;background:var(--l4);flex:1}
+.card{background:var(--l2);border-radius:20px;overflow:hidden}
+.row{display:grid;grid-template-columns:160px 1fr 1fr 96px;gap:12px;padding:12px 16px;align-items:start;border-bottom:1px solid var(--l3)}
+.row:last-child{border-bottom:0}.row.head{background:var(--l3);font-size:11px;color:var(--muted);font-weight:600;padding:9px 16px}
+.name{font-weight:500}.proto,.comp{font-size:12.5px;color:#374151}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;white-space:nowrap}
+.ok{background:#d8f0e6;color:#1d6e55}.part{background:#fdf0d5;color:#956018}.todo{background:#f9e2e0;color:#a53b32}
+code{background:var(--l3);padding:1px 5px;border-radius:5px;font:11.5px ui-monospace,Consolas,monospace;color:var(--blue)}
+.note{background:var(--l2);border-radius:20px;padding:16px 18px;font-size:13px;color:var(--muted)}
+.note b{color:var(--ink)}
+@media(max-width:760px){.row{grid-template-columns:1fr;gap:4px}.row.head{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>原型 ↔ Compose 逐项对照</h1>
+  <div class="sub">对照基准：<code>console/app-m3-layered.html</code> vs <code>android/app/src/main/java/com/lxg/lihome/ui/</code> · 状态标记：已对齐 / 部分对齐 / 待补</div>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <button class="f on" data-f="all">全部</button>
+    <button class="f" data-f="ok">已对齐</button>
+    <button class="f" data-f="part">部分对齐</button>
+    <button class="f" data-f="todo">待补</button>
+    <span style="font-size:12px;color:var(--muted);margin-left:auto">共 <b id="total"></b> 项</span>
+  </div>
+  <div id="groups"></div>
+  <div class="note"><b>结论：</b>色彩体系与五级灰阶、首页信息顺序、趋势图数据点气泡、四栏结构已完全对齐；已补上配网引导（AP 192.168.0.1 / 2.4G）、激活码状态机、OTA 进度状态机、连接页白名单说明与设备端 MQTT 同步。剩余缺口主要是「历史记录分类筛选」「S7 / TH1 / ButtonMate 专项详情」「插口命名与定时任务」。</div>
+</div>
+<script>
+const rows=[
+ ["色彩与层级","L0 页面底色 #F7F8FA",".background = L0 (0xFFF7F8FA)","ok"],
+ ["色彩与层级","L1 分组容器 #F1F3F6","NavigationBar / 分组 = L1","ok"],
+ ["色彩与层级","L2 主卡片 #EEF0F4","卡片 .background(L2)","ok"],
+ ["色彩与层级","L3 内嵌块 #E6EAF0","内嵌块 / 指标块 = L3","ok"],
+ ["色彩与层级","L4 选中态 #DCE3EC","FilterChip 选中 / 开关关闭态 = L4","ok"],
+ ["色彩与层级","深蓝灰胶囊按钮 #3B4A6B","PillButton = SignalBlue + 999dp","ok"],
+ ["色彩与层级","Material You 四套强调色","Accent.Blue/Cyan/Purple/Coral","ok"],
+ ["色彩与层级","圆形浅蓝图标底","仅服务状态卡有圆形图标，启动卡缺图标","part"],
+ ["概览 · 实时数据","温度 / 湿度 / PM2.5 / 最近体重 四指标","四指标块，来源标注 zM1/zTH1/zS7","ok"],
+ ["概览 · 实时数据","甲醛 / 总功率 / 净化器风速 参数行","KeyValue 三行","ok"],
+ ["概览 · 实时数据","点击指标块进入对应设备详情","当前指标块仅展示，未绑定点击","todo"],
+ ["概览 · 历史趋势","指标切换 体重/温度/湿度/PM2.5/功率","5 个 FilterChip","ok"],
+ ["概览 · 历史趋势","时间范围 24h / 7d / 30d","3 个 FilterChip","ok"],
+ ["概览 · 历史趋势","当前值 + 区间变化量","chartNow / chartDelta","ok"],
+ ["概览 · 历史趋势","SVG 折线 + 浅蓝面积 + 网格线","Canvas 折线 + 10% 蓝面积 + 3 网格","ok"],
+ ["概览 · 历史趋势","数据点吸附气泡（值 + 时间）","TrendChart 点按/横向拖动气泡","ok"],
+ ["概览 · 历史趋势","最低 / 均值 / 最高","ChartStats","ok"],
+ ["概览 · 历史记录","12 条设备上报流水","FeedRow 实时轮询上报（最多 30）","part"],
+ ["概览 · 历史记录","全部/体重/温湿度/空气/功耗 筛选","未实现筛选","todo"],
+ ["概览 · 历史记录","默认 6 条 + 展开更多","默认 6 条，无展开更多","part"],
+ ["概览 · 最近设备","最近 3 台快捷入口","devices.take(3) 可点进详情","ok"],
+ ["设备 · 顶部卡片","服务状态卡（L0）","服务状态卡","ok"],
+ ["设备 · 顶部卡片","通过无线发现启动（扫描设备 / 添加设备）","扫描设备 + 查看配网命令（6 步 AP 引导）","part"],
+ ["设备 · 顶部卡片","通过连接电脑刷写固件（查看命令）","文案有，缺「查看命令」按钮","part"],
+ ["设备 · 列表","搜索框 + 在线 / 离线分组","OutlinedTextField + 在线/离线分组","ok"],
+ ["设备 · 列表","每行遥测摘要（蓝色小字）","d.summary 蓝色显示","ok"],
+ ["连接 · 链路层","MQTT / UDP 状态与说明","链路层卡 + 进度条","ok"],
+ ["连接 · 安全层","白名单校验说明","安全层卡：字段/能力/5 组定时/1023 字节","ok"],
+ ["连接 · 配置","App 侧设置 MQTT 服务器","Uri/Port/User/Pass 输入","ok"],
+ ["连接 · 配置","云图标：把 MQTT 配置同步给设备","同步配置到设备按钮 → setting.mqtt_*","ok"],
+ ["设置","Material You 强调色切换","四色圆形选择","ok"],
+ ["设置","关于 / 核心信息","核心/界面/历史存储/状态","ok"],
+ ["详情 · 排插","设备身份 / 实时指标 / 插口控制 / 设备信息","身份 + 指标 + 插口开关（缺独立设备信息块）","part"],
+ ["详情 · 排插","插口命名 / 5 组定时 / 倒计时","未实现","todo"],
+ ["详情 · zM1","实时指标 + 0–4 档亮度滑块","亮度滑块 + 232 下发","ok"],
+ ["详情 · zM1","5 组亮度定时（第 5 组倒计时占用）","未实现","todo"],
+ ["详情 · zS7","体重 / BMI / 电量 / 时间 + 7 次趋势柱图","仅有遥测键值，无专项详情","todo"],
+ ["详情 · zTH1","温湿度 / 电量 / 信号 + 24h 走势","仅有遥测键值，无专项详情","todo"],
+ ["详情 · zA1","实时指标 + 风速四档","风速 0–3 档 FilterChip","ok"],
+ ["详情 · ButtonMate","按键状态 / 今日触发次数 / 模拟触发","未实现","todo"],
+ ["协议 · 命令","插口开关 / 亮度 / 风速","nativeCommand → Command::Plug/Brightness/FanSpeed","ok"],
+ ["协议 · 命令","查询字段（version/lock 等）","nativeVersion / nativeLock + 详情刷新","ok"],
+ ["协议 · 命令","OTA 升级与激活码激活","Command::Ota / Activate + 详情卡片与进度条","ok"],
+ ["协议 · 数据","SQLite 历史持久化","Rust SqliteStore + history()","ok"],
+];
+const groups={};
+for(const [g,name,comp,st] of rows){(groups[g]??=[]).push([name,comp,st]);}
+let filter="all";
+function render(){
+  const st=document.getElementById("stats");
+  const c={ok:0,part:0,todo:0};
+  rows.forEach(r=>c[r[3]]++);
+  st.innerHTML=[["总项",rows.length,""],["已对齐",c.ok,"ok"],["部分对齐",c.part,"part"],["待补",c.todo,"todo"]].map(([k,v,t])=>`<div class="stat"><div class="k">${k}</div><div class="v" style="${t==="ok"?"color:var(--green)":t==="part"?"color:#956018":t==="todo"?"color:#a53b32":""}">${v}</div></div>`).join("");
+  document.getElementById("total").textContent=rows.length;
+  const wrap=document.getElementById("groups");
+  wrap.innerHTML=Object.entries(groups).map(([g,items])=>{
+    const list=items.filter(r=>filter==="all"||r[3]===filter);
+    if(!list.length)return "";
+    const tag={ok:["已对齐","ok"],part:["部分对齐","part"],todo:["待补","todo"]};
+    return `<div class="group"><div class="gtitle">${g}</div><div class="card">
+      <div class="row head"><div>对照项</div><div>HTML 原型</div><div>Compose 实现</div><div>状态</div></div>
+      ${list.map(([name,comp,s])=>`<div class="row"><div class="name">${name}</div><div class="proto">${name}</div><div class="comp">${comp}</div><div><span class="tag ${tag[s][1]}">${tag[s][0]}</span></div></div>`).join("")}
+    </div></div>`;
+  }).join("");
+}
+document.querySelector(".bar").onclick=e=>{const b=e.target.closest(".f");if(!b)return;document.querySelectorAll(".f").forEach(x=>x.classList.toggle("on",x===b));filter=b.dataset.f;render()};
+render();
+</script>
+</body>
+</html>

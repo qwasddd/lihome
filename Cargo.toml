@@ -1,0 +1,33 @@
+[package]
+name = "zcontrol-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Rust protocol core for zControl (Phicomm legacy device takeover)"
+license = "MIT"
+
+[lib]
+name = "zcontrol_core"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "zcontrol-cli"
+path = "src/bin/zcontrol-cli.rs"
+
+[features]
+default = []
+sqlite = ["dep:rusqlite"]
+jni = ["dep:jni"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+jni = { version = "0.21", optional = true }
+rumqttc = "0.24"
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only self-instrumentation entry so on-device verification
+  (DeviceVerifyTest) can run via `am instrument` without installing a
+  separate test APK (MIUI blocks installing new packages over USB).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation
+        android:name="androidx.test.runner.AndroidJUnitRunner"
+        android:targetPackage="com.lxg.lihome" />
+</manifest>

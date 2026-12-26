@@ -1,0 +1,16 @@
+# Rust
+/target
+
+# Android / Gradle
+/android/.gradle
+/android/.kotlin
+/android/build
+/android/app/build
+/android/local.properties
+/android/app/src/main/jniLibs
+*.iml
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,244 @@
+# S3 智能排插（ESP8266 + BL0937）接入「离家 / lihome」App 的 ESPHome 配置
+#
+# 参考：
+#   - https://blog.csdn.net/wattter/article/details/135609479 （引脚定义、固件方案）
+#   - https://bbs.hassbian.com/forum.php?mod=viewthread&tid=22264 （BL0937 校准参数、零火/缺地检测）
+#
+# 同时保留两条接入路径（互不冲突）：
+#   1. api:  Home Assistant 原生发现与控制（文章方案）
+#   2. udp:  直接说 App 现有的 zControl UDP JSON 协议
+#      - 监听 UDP 10182，接收 App 的 {"cmd":"device report"} 与 {"plug_0":{"on":1}}
+#      - 广播 UDP 10181，上报 type_name=S3 的发现帧与状态/计量帧
+# 两条路径共享同一份继电器与传感器状态，无需 MQTT broker。
+#
+# 刷机：拆机后 USB-TTL 线刷（ESP8266 仅 1MB flash，故未启用 web_server / ota / captive_portal）。
+#       若开启 ota:，1MB 分区会被切成双槽（单固件上限约 472KB），本配置加上 api 后容易超限，
+#       建议后续改固件仍用 USB-TTL 线刷；如确实需要 OTA，可先删掉 api 或换更大 flash 的模组。
+# 配网：首次启动会开 S3-Fallback 热点，连接后访问 192.168.4.1 填写 Wi-Fi。
+# 注意：强电有危险，调试时务必断开市电；GPIO 可能带市电，勿带电插拔串口线。
+
+substitutions:
+  device_name: s3switch05
+  button_pin: GPIO13       # 排插物理按键
+  relay_pin: GPIO5         # 继电器
+  led_r_pin: GPIO4         # 红色故障灯
+  led_w_pin: GPIO16        # 状态灯
+  alarm_pin1: GPIO12       # 零火接反检测（零线与地线间电压）
+  alarm_pin2: GPIO14       # 缺地线检测（地线与火线间电压）
+  hlw8012_sel_pin: GPIO2   # BL0937 SEL
+  hlw8012_cf_pin: GPIO9    # BL0937 CF（功率脉冲）
+  hlw8012_cf1_pin: GPIO10  # BL0937 CF1（电压/电流脉冲）
+  # 按实测负载校准（hassbian 同款 S3 排插参数）
+  voltage_divider: "1066"
+  current_resistor: "0.001"
+
+esphome:
+  name: ${device_name}
+  friendly_name: S3 排插
+  on_boot:
+    priority: 600
+    then:
+      - delay: 3s
+      - switch.turn_on: relay1
+
+esp8266:
+  board: esp01_1m
+  restore_from_flash: true
+
+logger:
+  level: WARN
+
+# Home Assistant 原生 API（mDNS 自动发现 _esphomelib._tcp.local）
+# 密钥可自行生成：python -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())"
+# HA 添加集成时填入同一密钥即可。
+api:
+  encryption:
+    key: "6yeiPnPIOTAdRocalK+zG65glVwxffNMisFXma6P8aM="
+
+wifi:
+  ssid: "请填写2.4GWiFi名称"
+  password: "请填写WiFi密码"
+  ap:
+    ssid: "S3-Fallback"
+    password: "12345678"
+
+# 直接对接 lihome App 的 UDP 发现/状态/控制通道
+udp:
+  id: zc_udp
+  port:
+    listen_port: 10182   # App 广播下发命令的目标端口
+    broadcast_port: 10181 # App 监听的端口
+  addresses: ["255.255.255.255"]
+  on_receive:
+    then:
+      - lambda: |-
+          std::string req(data.begin(), data.end());
+          if (req.find("\"device report\"") != std::string::npos) {
+            id(report_discovery).execute();
+            return;
+          }
+          if (req.find("\"restart\"") != std::string::npos) {
+            App.reboot();
+            return;
+          }
+          size_t p = req.find("\"plug_0\"");
+          if (p == std::string::npos) return;
+          size_t q = req.find("\"on\":", p);
+          if (q == std::string::npos) return;
+          size_t k = q + 5;
+          while (k < req.size() && (req[k] == ' ' || req[k] == '\t')) k++;
+          if (k < req.size() && req[k] == '1') id(relay1).turn_on();
+          else if (k < req.size() && req[k] == '0') id(relay1).turn_off();
+
+script:
+  # App 的 UDP 接收端优先把含 type_name 的帧当作发现回复，因此状态帧不带 type_name，
+  # 用 name 的 "S3_" 前缀让 infer_kind 识别设备类型。
+  - id: report_discovery
+    then:
+      - lambda: |-
+          if (!WiFi.isConnected()) return;
+          String raw = WiFi.macAddress();
+          raw.toLowerCase();
+          raw.replace(":", "");
+          char buf[256];
+          int n = snprintf(
+              buf, sizeof(buf),
+              "{\"type_name\":\"S3\",\"mac\":\"%s\",\"name\":\"S3 \\u6392\\u63d2\","
+              "\"ip\":\"%s\",\"version\":\"1.0\"}",
+              raw.c_str(), WiFi.localIP().toString().c_str());
+          if (n > 0 && (size_t) n < sizeof(buf)) {
+            std::vector<uint8_t> packet(buf, buf + n);
+            id(zc_udp)->send_packet(packet);
+          }
+
+  - id: report_state
+    then:
+      - lambda: |-
+          if (!WiFi.isConnected()) return;
+          String raw = WiFi.macAddress();
+          raw.toLowerCase();
+          raw.replace(":", "");
+          if (raw.length() != 12) return;
+          const char *mac = raw.c_str();
+          const char *short_mac = mac + 8;
+          auto finite = [](float v) -> float { return std::isfinite(v) ? v : 0.0f; };
+          char buf[512];
+          int n = snprintf(
+              buf, sizeof(buf),
+              "{\"mac\":\"%s\",\"name\":\"S3_%s\",\"ip\":\"%s\",\"version\":\"1.0\","
+              "\"plug_0\":{\"on\":%d},\"power\":%.2f,\"voltage\":%.1f,\"current\":%.3f,"
+              "\"energy\":%.2f,\"alarm_ln_reverse\":%d,\"alarm_no_ground\":%d}",
+              mac, short_mac, WiFi.localIP().toString().c_str(), id(relay1).state ? 1 : 0,
+              finite(id(s3_power).state), finite(id(s3_voltage).state),
+              finite(id(s3_current).state), finite(id(s3_energy).state),
+              id(ln_reverse).state ? 1 : 0, id(no_ground).state ? 1 : 0);
+          if (n > 0 && (size_t) n < sizeof(buf)) {
+            std::vector<uint8_t> packet(buf, buf + n);
+            id(zc_udp)->send_packet(packet);
+          }
+
+sensor:
+  - platform: hlw8012
+    model: BL0937
+    sel_pin:
+      number: ${hlw8012_sel_pin}
+      inverted: true
+    cf_pin: ${hlw8012_cf_pin}
+    cf1_pin: ${hlw8012_cf1_pin}
+    current_resistor: ${current_resistor}
+    voltage_divider: ${voltage_divider}
+    initial_mode: CURRENT
+    update_interval: 30s
+    current:
+      id: s3_current
+      name: "电流"
+    voltage:
+      id: s3_voltage
+      name: "电压"
+    power:
+      id: s3_power
+      name: "功率"
+    energy:
+      id: s3_energy
+      name: "累计电量"
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: ${button_pin}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    internal: true
+    on_click:
+      - min_length: 50ms
+        max_length: 1000ms
+        then:
+          - switch.toggle: relay1
+
+  - platform: gpio
+    id: ln_reverse
+    name: "零火接反"
+    device_class: problem
+    pin:
+      number: ${alarm_pin1}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+
+  - platform: gpio
+    id: no_ground
+    name: "缺地线"
+    device_class: problem
+    pin:
+      number: ${alarm_pin2}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_on: 100ms
+      - delayed_off: 100ms
+
+output:
+  - id: fault_led
+    platform: gpio
+    pin:
+      number: ${led_r_pin}
+      inverted: true
+
+light:
+  - platform: binary
+    output: fault_led
+    id: fault_light
+    internal: true
+
+status_led:
+  pin:
+    number: ${led_w_pin}
+    inverted: true
+
+switch:
+  - platform: gpio
+    id: relay1
+    name: "排插电源"
+    device_class: outlet
+    pin: ${relay_pin}
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: report_state
+    on_turn_off:
+      - script.execute: report_state
+
+interval:
+  - interval: 5s
+    then:
+      - script.execute: report_state
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto call = id(fault_light).make_call();
+          call.set_state(id(ln_reverse).state || id(no_ground).state);
+          call.perform();

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>离家 · 图标预览</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background:#f7f8fa; color:#1e2430; display:flex; justify-content:center; padding:36px 16px; }
+  .wrap { max-width:860px; width:100%; }
+  h1 { font-size:22px; font-weight:500; margin:0 0 4px; }
+  p.sub { margin:0 0 26px; color:#6b7585; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .card { background:#eef0f4; border-radius:24px; padding:20px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .cap { font-size:13px; color:#6b7585; }
+  .glyph { filter: drop-shadow(0 10px 18px rgba(255, 106, 0, .28)); }
+  .row { margin-top:22px; background:#eef0f4; border-radius:24px; padding:18px 20px; display:flex; align-items:center; gap:22px; }
+  .row .name { font-size:15px; font-weight:500; }
+  .row .meta { font-size:12px; color:#6b7585; }
+  .smallrow { display:flex; align-items:flex-end; gap:14px; margin-left:auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>离家 lihome · 应用图标</h1>
+  <p class="sub">橙色渐变底 + 白色屋形与拱门：屋里那扇门，就是「离家」时走出去的门。所有形状均在自适应图标 66dp 安全区内。</p>
+  <div class="grid">
+    <!-- 圆角方形 -->
+    <div class="card">
+      <svg class="glyph" width="168" height="168" viewBox="0 0 108 108">
+        <defs>
+          <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FF9A3C"/><stop offset=".55" stop-color="#FF6A00"/><stop offset="1" stop-color="#F24A00"/>
+          </linearGradient>
+        </defs>
+        <rect width="108" height="108" rx="24" fill="url(#bg1)"/>
+        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 52 L54 27 L84 52" stroke-width="6.5"/>
+          <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="6.5"/>
+          <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="5.2"/>
+          <path d="M57.6 73.2 L57.6 76.4" stroke-width="3.6"/>
+        </g>
+      </svg>
+      <div class="cap">圆角方形（自适应遮罩）</div>
+    </div>
+    <!-- 圆形 -->
+    <div class="card">
+      <svg class="glyph" width="168" height="168" viewBox="0 0 108 108">
+        <defs>
+          <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FF9A3C"/><stop offset=".55" stop-color="#FF6A00"/><stop offset="1" stop-color="#F24A00"/>
+          </linearGradient>
+          <clipPath id="circle"><circle cx="54" cy="54" r="54"/></clipPath>
+        </defs>
+        <g clip-path="url(#circle)">
+          <rect width="108" height="108" fill="url(#bg2)"/>
+          <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 52 L54 27 L84 52" stroke-width="6.5"/>
+            <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="6.5"/>
+            <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="5.2"/>
+            <path d="M57.6 73.2 L57.6 76.4" stroke-width="3.6"/>
+          </g>
+        </g>
+      </svg>
+      <div class="cap">圆形遮罩</div>
+    </div>
+    <!-- 单色主题图标 -->
+    <div class="card">
+      <svg class="glyph" width="168" height="168" viewBox="0 0 108 108">
+        <rect width="108" height="108" rx="24" fill="#dce3ec"/>
+        <g fill="none" stroke="#3b4a6b" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 52 L54 27 L84 52" stroke-width="6.5"/>
+          <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="6.5"/>
+          <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="5.2"/>
+          <path d="M57.6 73.2 L57.6 76.4" stroke-width="3.6"/>
+        </g>
+      </svg>
+      <div class="cap">单色主题图标（monochrome）</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <svg width="52" height="52" viewBox="0 0 108 108">
+      <defs>
+        <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FF9A3C"/><stop offset=".55" stop-color="#FF6A00"/><stop offset="1" stop-color="#F24A00"/>
+        </linearGradient>
+      </defs>
+      <rect width="108" height="108" rx="24" fill="url(#bg3)"/>
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 52 L54 27 L84 52" stroke-width="6.5"/>
+        <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="6.5"/>
+        <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="5.2"/>
+        <path d="M57.6 73.2 L57.6 76.4" stroke-width="3.6"/>
+      </g>
+    </svg>
+    <div>
+      <div class="name">离家</div>
+      <div class="meta">lihome · 桌面 / 启动器效果模拟 · 48dp</div>
+    </div>
+    <div class="smallrow">
+      <svg width="36" height="36" viewBox="0 0 108 108">
+        <rect width="108" height="108" rx="24" fill="#FF6A00"/>
+        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 52 L54 27 L84 52" stroke-width="7"/>
+          <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="7"/>
+          <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="6"/>
+        </g>
+      </svg>
+      <svg width="28" height="28" viewBox="0 0 108 108">
+        <rect width="108" height="108" rx="24" fill="#FF6A00"/>
+        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M24 52 L54 27 L84 52" stroke-width="7.5"/>
+          <path d="M30 50 L30 82 L78 82 L78 50" stroke-width="7.5"/>
+          <path d="M45 80 L45 69 A9 9 0 0 1 63 69 L63 80" stroke-width="6.5"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+</body>
+</html>

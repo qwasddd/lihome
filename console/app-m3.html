@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zControl · Material 3</title>
+<style>
+:root{
+  --primary:#3b6488; --on-primary:#ffffff; --primary-container:#d4e5f7; --on-primary-container:#163a58;
+  --surface:#f7f8fa; --surface-card:#eef0f4; --surface-high:#e5e9ef; --surface-variant:#e6eaf0;
+  --on-surface:#1b1d21; --on-surface-variant:#5c626b; --outline:#c4ccd6;
+  --error:#b3261e; --success:#2e7d5b;
+  --radius:24px; --font:Roboto,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:#e8ebef;display:flex;justify-content:center;align-items:flex-start;padding:24px 16px;font-family:var(--font);color:var(--on-surface)}
+.phone{width:100%;max-width:412px;background:var(--surface);min-height:840px;position:relative;box-shadow:0 12px 48px rgba(20,30,45,.14);border-radius:28px;overflow:hidden}
+.statusbar{height:34px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--on-surface)}
+.statusbar .right{display:flex;align-items:center;gap:6px;font-size:10px}
+.statusbar svg{width:14px;height:14px;fill:var(--on-surface)}
+.appbar{height:64px;padding:0 20px 0 24px;display:flex;align-items:center;justify-content:space-between}
+.appbar h1{font-size:28px;font-weight:400;letter-spacing:-.02em}
+.iconbtn{width:40px;height:40px;border:none;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%;color:var(--on-surface-variant)}
+.iconbtn:hover{background:var(--surface-high)}
+.iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.content{padding:4px 16px 96px;display:flex;flex-direction:column;gap:14px}
+.status-card,.card{background:var(--surface-card);border-radius:var(--radius);padding:20px}
+.status-card{display:flex;align-items:center;gap:14px;min-height:76px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--primary-container);display:grid;place-items:center;flex-shrink:0;color:var(--primary)}
+.avatar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.status-card .txt{font-size:16px;font-weight:400;color:var(--on-surface)}
+.card-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.card-head .title{font-size:16px;font-weight:500;letter-spacing:-.01em}
+.card p{font-size:14px;line-height:1.65;color:var(--on-surface-variant)}
+.card p+p{margin-top:14px}
+.card a{color:var(--primary);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chipbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border:none;border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;transition:.18s}
+.chipbtn:hover{filter:brightness(1.08)}
+.chipbtn:active{transform:scale(.98)}
+.chipbtn.tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.chipbtn.outline{background:transparent;color:var(--primary);border:1px solid var(--outline)}
+.chipbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.devrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--surface-high)}
+.devrow:first-of-type{border-top:none}
+.devrow .avatar{width:38px;height:38px}
+.devrow .info{flex:1;min-width:0}
+.devrow .name{font-size:15px;font-weight:500}
+.devrow .meta{font-size:12px;color:var(--on-surface-variant);margin-top:2px;font-variant-numeric:tabular-nums}
+.devrow .go{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--primary);cursor:pointer;border:none;background:none}
+.devrow .go svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--primary-container);color:var(--on-primary-container);font-weight:500}
+.pill.muted{background:var(--surface-high);color:var(--on-surface-variant)}
+.nav{position:absolute;bottom:0;left:0;right:0;height:76px;background:var(--surface);border-top:1px solid var(--surface-high);display:flex;justify-content:space-around;align-items:center;padding:0 8px 8px}
+.nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;font-size:11px;color:var(--on-surface-variant);cursor:pointer;padding:8px 18px;border-radius:16px}
+.nav button.active{color:var(--primary);background:var(--primary-container)}
+.nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.view{display:none}.view.show{display:block}
+.back{display:flex;align-items:center;gap:6px;border:none;background:none;color:var(--primary);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;padding:8px 0 4px 16px}
+.back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.metric{background:var(--surface-card);border-radius:18px;padding:16px}
+.metric .k{font-size:12px;color:var(--on-surface-variant)}
+.metric .v{font-size:26px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.metric .v small{font-size:13px;font-weight:400;color:var(--on-surface-variant);margin-left:3px}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px}
+.switchrow .t{font-size:15px;font-weight:500}
+.switchrow .s{font-size:12px;color:var(--on-surface-variant);margin-top:2px}
+.sw{width:52px;height:32px;border-radius:999px;background:var(--outline);border:2px solid transparent;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:23px}
+.seek{width:100%;accent-color:var(--primary);margin:10px 0 4px;cursor:pointer}
+.menu{position:absolute;top:96px;right:16px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(20,30,45,.18);padding:8px;z-index:20;display:none;min-width:196px}
+.menu.open{display:block}
+.menu .lbl{font-size:11px;color:var(--on-surface-variant);padding:8px 12px 6px}
+.swatches{display:flex;gap:8px;padding:0 12px 10px}
+.swatches i{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.swatches i.sel{border-color:var(--on-surface)}
+.menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 12px;font-family:inherit;font-size:14px;border-radius:10px;cursor:pointer;color:var(--on-surface)}
+.menu button:hover{background:var(--surface-card)}
+.note{font-size:12px;color:var(--on-surface-variant);line-height:1.6;padding:0 20px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="statusbar">
+    <span>14:36</span>
+    <span class="right">
+      <span>13.9 KB/s</span><span>5G</span>
+      <svg viewBox="0 0 24 24"><path d="M2 20h3v-5H2zm5 0h3v-9H7zm5 0h3V7h-3zm5 0h3V3h-3z"/></svg>
+      <span>68</span>
+      <svg viewBox="0 0 24 24"><path d="M4 7h14v10H4z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="19" y="10" width="2" height="4"/></svg>
+    </span>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="lbl">Material You 动态配色</div>
+    <div class="swatches">
+      <i style="background:#3b6488" class="sel" data-c="blue"></i>
+      <i style="background:#006b64" data-c="teal"></i>
+      <i style="background:#6750a4" data-c="purple"></i>
+      <i style="background:#a84432" data-c="coral"></i>
+    </div>
+    <button id="resetBtn">重置设备状态</button>
+  </div>
+
+  <div class="view show" id="view-home">
+    <div class="appbar">
+      <h1>zControl</h1>
+      <div style="display:flex">
+        <button class="iconbtn" id="themeBtn" aria-label="主题"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+        <button class="iconbtn" id="moreBtn" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="status-card">
+        <div class="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg></div>
+        <div class="txt" id="homeStatus">zControl 已就绪 · MQTT 已连接</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="avatar"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+          <div class="title">通过无线发现启动</div>
+        </div>
+        <p>在 Android 11 或更高版本上，可直接通过 UDP 广播（10181 / 10182）发现斐讯 TC1、DC1、A1、M1、S7 等设备并接管控制，无需连接到计算机。</p>
+        <p>请先查看<a id="guideLink">分步指南</a>。</p>
+        <div class="actions">
+          <button class="chipbtn" id="scanBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>扫描设备</button>
+          <button class="chipbtn tonal" id="pairBtn"><svg viewBox="0 0 24 24"><path d="M9 15l6-6M10.5 7.5l2-2a4 4 0 0 1 5.7 5.7l-2 2M13.5 16.5l-2 2a4 4 0 0 1-5.7-5.7l2-2"/></svg>配对</button>
+          <button class="chipbtn outline" id="startBtn"><svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>启动</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="avatar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1" fill="currentColor" stroke="none"/></svg></div>
+          <div class="title">通过自建 MQTT 服务器控制</div>
+        </div>
+        <p>对于希望脱离原厂云的设备，需要配置自建 MQTT Broker（如 Mosquitto / EMQX）。此过程在设备重启后依然保持。</p>
+        <p>支持一键将服务器配置同步给设备，并可接入 Home Assistant。<a id="mqttLink">请阅读帮助</a>。</p>
+        <div class="actions">
+          <button class="chipbtn" id="mqttBtn"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14"/></svg>查看配置</button>
+        </div>
+      </div>
+
+      <div class="card" id="devCard">
+        <div class="card-head">
+          <div class="avatar"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></div>
+          <div class="title">已配对的设备</div>
+        </div>
+        <div id="devList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="avatar"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></div>
+          <div class="title">通过连接电脑刷写固件（使用 adb）</div>
+        </div>
+        <p>对于官方服务已停用的斐讯设备，需要借助 adb 或串口刷入 z 系列固件。刷机后即可在本 App 中配网与激活。</p>
+        <div class="actions">
+          <button class="chipbtn" id="cmdBtn"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>查看命令</button>
+        </div>
+      </div>
+      <div class="note">zControl Core · Rust edition 2024 · 所有下行指令经白名单校验</div>
+    </div>
+  </div>
+
+  <div class="view" id="view-detail">
+    <button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>返回</button>
+    <div class="appbar" style="padding-left:24px"><h1 id="dTitle" style="font-size:25px">客厅主排插</h1></div>
+    <div class="content" style="padding-top:0">
+      <div class="status-card">
+        <div class="avatar"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+        <div class="txt" id="dSub">zTC1_a1 · b0f89311a9cc</div>
+      </div>
+      <div id="dPanel"></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="active" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>设备</button>
+    <button data-tab="connect"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg>连接</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4m0-12.8-1.4 1.4m-10 10L5.6 18.4"/></svg>设置</button>
+  </div>
+</div>
+
+<script>
+const devices=[
+ {id:"tc1",code:"zTC1_a1",name:"客厅主排插",mac:"b0f89311a9cc",fw:"1.0.2",online:true,
+  sockets:[{n:"机柜 / 总开关",p:186.4,on:true},{n:"显示器与音响",p:74.2,on:true},{n:"路由器 / NAS",p:31.8,on:true},{n:"备用插口",p:0,on:false}]},
+ {id:"m1",code:"zM1",name:"悟空空气检测仪",mac:"b4e2d0093b1a",fw:"1.4.0",online:true,pm25:18,hcho:0.03,temp:24.6,hum:46,brightness:3},
+ {id:"dc1",code:"zDC1",name:"床头智能排插",mac:"ac67b208c4f1",fw:"0.9.8",online:true,
+  sockets:[{n:"台灯",p:12.6,on:true},{n:"加湿器",p:0,on:false}]},
+ {id:"a1",code:"zA1",name:"悟净空气净化器",mac:"d0c7e14a7f02",fw:"1.2.1",online:true,fan:2}
+];
+let current=null;
+const $=(s,r=document)=>r.querySelector(s);
+const themes={
+ blue:["#3b6488","#d4e5f7","#163a58"],
+ teal:["#006b64","#cbe9e5","#004740"],
+ purple:["#6750a4","#e8ddff","#4f378b"],
+ coral:["#a84432","#f9ded7","#7d2b1d"]
+};
+$("#moreBtn").onclick=()=>$("#menu").classList.toggle("open");
+document.querySelectorAll(".swatches i").forEach(el=>el.onclick=()=>{
+  document.querySelectorAll(".swatches i").forEach(x=>x.classList.remove("sel"));
+  el.classList.add("sel");
+  const [p,pc,opc]=themes[el.dataset.c];
+  document.documentElement.style.setProperty("--primary",p);
+  document.documentElement.style.setProperty("--primary-container",pc);
+  document.documentElement.style.setProperty("--on-primary-container",opc);
+  $("#menu").classList.remove("open");
+});
+function renderList(){
+  $("#devList").innerHTML=devices.map(d=>`
+    <div class="devrow" data-id="${d.id}">
+      <div class="avatar"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9z"/></svg></div>
+      <div class="info"><div class="name">${d.name}</div><div class="meta">${d.code} · ${d.mac.slice(-4)} · FW ${d.fw}</div></div>
+      <span class="pill ${d.online?"":"muted"}">${d.online?"在线":"离线"}</span>
+      <button class="go" aria-label="打开"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>`).join("");
+  document.querySelectorAll(".devrow").forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
+}
+function sw(on){return `<div class="sw ${on?"on":""}" role="switch" aria-checked="${on}"></div>`}
+function openDetail(id){
+  current=devices.find(d=>d.id===id);
+  $("#dTitle").textContent=current.name;
+  $("#dSub").textContent=`${current.code} · ${current.mac} · FW ${current.fw}`;
+  renderDetail(); show("detail");
+}
+function renderDetail(){
+  const d=current;
+  if(d.sockets){
+    const total=d.sockets.reduce((a,b)=>a+b.p,0);
+    $("#dPanel").innerHTML=`
+      <div class="metric-grid">
+        <div class="metric"><div class="k">总功率</div><div class="v">${total.toFixed(1)}<small>W</small></div></div>
+        <div class="metric"><div class="k">电压</div><div class="v">220.4<small>V</small></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="title">插口控制</div></div>
+        ${d.sockets.map((s,i)=>`<div class="switchrow" data-s="${i}">
+          <div><div class="t">CH0${i+1} · ${s.n}</div><div class="s">${s.on?s.p.toFixed(1)+" W":"已关闭"}</div></div>
+          ${sw(s.on)}
+        </div>`).join("")}
+      </div>
+      <div style="height:14px"></div>
+      <button class="chipbtn" id="syncOne" style="width:100%;justify-content:center">同步 MQTT 配置</button>`;
+    document.querySelectorAll("[data-s]").forEach(el=>el.onclick=()=>{
+      const s=d.sockets[+el.dataset.s];
+      s.on=!s.on;
+      if(s.on&&s.p===0)s.p=+(10+Math.random()*60).toFixed(1);
+      if(!s.on)s.p=0;
+      renderDetail();
+    });
+  } else if(d.id==="m1"){
+    $("#dPanel").innerHTML=`
+      <div class="metric-grid">
+        <div class="metric"><div class="k">PM2.5</div><div class="v">${d.pm25}<small>µg/m³</small></div></div>
+        <div class="metric"><div class="k">甲醛</div><div class="v">${d.hcho.toFixed(2)}<small>mg/m³</small></div></div>
+        <div class="metric"><div class="k">温度</div><div class="v">${d.temp.toFixed(1)}<small>°C</small></div></div>
+        <div class="metric"><div class="k">湿度</div><div class="v">${d.hum}<small>%</small></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="title">屏幕亮度</div><div class="pill">L${d.brightness}</div></div>
+        <p>0 为关屏，4 为最亮。亮度定时第 5 组由倒计时占用。</p>
+        <input class="seek" type="range" min="0" max="4" step="1" value="${d.brightness}" id="bright">
+      </div>
+      <div style="height:14px"></div>
+      <div class="card"><div class="card-head"><div class="title">亮度定时</div></div>
+        <div class="switchrow"><div><div class="t">08:30 · 亮度 4</div></div>${sw(true)}</div>
+        <div class="switchrow"><div><div class="t">23:05 · 关屏</div></div>${sw(true)}</div>
+      </div>`;
+    $("#bright").oninput=e=>{d.brightness=+e.target.value; $(".pill",$("#dPanel")).textContent="L"+d.brightness};
+  } else {
+    $("#dPanel").innerHTML=`
+      <div class="metric-grid">
+        <div class="metric"><div class="k">风速档位</div><div class="v">${d.fan}<small>/ 3</small></div></div>
+        <div class="metric"><div class="k">状态</div><div class="v" style="font-size:19px">运行中</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="title">风速</div></div>
+        ${["待机","静音","标准","强力"].map((n,i)=>`<div class="switchrow" data-f="${i}">
+          <div><div class="t">${n}</div><div class="s">FAN LEVEL ${i}</div></div>${sw(d.fan===i)}
+        </div>`).join("")}
+      </div>`;
+    document.querySelectorAll("[data-f]").forEach(el=>el.onclick=()=>{d.fan=+el.dataset.f;renderDetail()});
+  }
+  const sy=$("#syncOne"); if(sy) sy.onclick=()=>{sy.textContent="已同步 MQTT 配置";setTimeout(()=>sy.textContent="同步 MQTT 配置",1400)};
+}
+function show(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("show"));
+  $("#view-"+v).classList.add("show");
+}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); show("home");
+});
+$("#backBtn").onclick=()=>{document.querySelectorAll(".nav button").forEach((x,i)=>x.classList.toggle("active",i===0));show("home")};
+$("#scanBtn").onclick=()=>{
+  $("#homeStatus").textContent="正在通过 UDP 10181 / 10182 发现设备…";
+  setTimeout(()=>$("#homeStatus").textContent=`发现 ${devices.length} 台设备 · MQTT 已连接`,900);
+};
+$("#startBtn").onclick=()=>openDetail("tc1");
+$("#pairBtn").onclick=()=>openDetail("m1");
+$("#mqttBtn").onclick=()=>$("#homeStatus").textContent="Broker 10.0.0.124:1883 · 白名单校验已启用";
+$("#cmdBtn").onclick=()=>$("#homeStatus").textContent="adb connect 192.168.1.42:5555 · 见设备刷机指南";
+$("#guideLink").onclick=()=>$("#homeStatus").textContent="分步指南：连接设备热点 → Web 配网 → App 添加设备";
+$("#mqttLink").onclick=()=>$("#homeStatus").textContent="帮助：配置 Broker 后点击右上角云图标同步至设备";
+$("#resetBtn").onclick=()=>{$("#menu").classList.remove("open");$("#homeStatus").textContent="zControl 已就绪 · MQTT 已连接";renderList()};
+renderList();
+</script>
+</body>
+</html>

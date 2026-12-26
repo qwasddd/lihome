@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZCONTROL // RECLAMATION TERMINAL</title>
+<style>
+:root{
+  --bg:#06090e; --panel:#0b1119; --panel2:#0f1722; --line:#1c2a38; --line2:#26394c;
+  --ink:#e6f1f6; --dim:#778b9e; --faint:#435666;
+  --mint:#00f5b8; --mint-soft:rgba(0,245,184,.12); --mint-line:rgba(0,245,184,.38);
+  --pink:#ff2e7e; --amber:#ffb547; --cyan:#39d7ff;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"SF Mono",monospace;
+  --sans:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased}
+body{
+  background-image:
+    linear-gradient(rgba(57,215,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(57,215,255,.028) 1px,transparent 1px),
+    radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,245,184,.07),transparent 70%);
+  background-size:32px 32px,32px 32px,100% 100%;
+  padding:18px;
+}
+.shell{max-width:1440px;margin:0 auto;border:1px solid var(--line2);background:var(--panel);position:relative;overflow:hidden}
+.shell::before,.shell::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;z-index:5}
+.shell::before{top:0;left:0;border-top:2px solid var(--mint);border-left:2px solid var(--mint)}
+.shell::after{bottom:0;right:0;border-bottom:2px solid var(--mint);border-right:2px solid var(--mint)}
+.scan{position:absolute;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.13) 3px 4px);opacity:.45}
+.topbar{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line2);background:linear-gradient(90deg,rgba(0,245,184,.05),transparent 40%)}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:24px;height:24px;border:1px solid var(--mint);position:relative;transform:rotate(45deg)}
+.mark::after{content:"";position:absolute;inset:5px;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.brand h1{font-family:var(--mono);font-size:15px;font-weight:600;letter-spacing:.22em}
+.brand .sub{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.14em;margin-left:4px}
+.topmeta{display:flex;align-items:center;gap:20px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line2);background:var(--panel2);letter-spacing:.06em}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:pulse 2s infinite}
+.dot.warn{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.dot.off{background:var(--faint);box-shadow:none;animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:248px minmax(0,1fr) 296px;min-height:620px}
+.col{border-right:1px solid var(--line2);display:flex;flex-direction:column}
+.col:last-child{border-right:none;border-left:1px solid var(--line2)}
+.sechead{height:38px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
+.sechead b{color:var(--mint);font-weight:500}
+.devices{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.dev{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid transparent;background:rgba(15,23,34,.55);cursor:pointer;position:relative;transition:.18s}
+.dev:hover{border-color:var(--line2);background:var(--panel2)}
+.dev.active{border-color:var(--mint-line);background:linear-gradient(90deg,var(--mint-soft),rgba(15,23,34,.7))}
+.dev.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.dev-icon{width:30px;height:30px;border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--mint);flex-shrink:0}
+.dev.active .dev-icon{border-color:var(--mint-line)}
+.dev-main{min-width:0;flex:1}
+.dev-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-mac{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:2px}
+.dev-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:10px}
+.bars i{width:2px;background:var(--mint);display:block;opacity:.85}
+.bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}.bars i:nth-child(4){height:10px}
+.dev.off .bars i{background:var(--faint)}
+.side-foot{padding:12px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--faint);display:flex;justify-content:space-between}
+.btn{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:7px 12px;border:1px solid var(--mint-line);background:var(--mint-soft);color:var(--mint);cursor:pointer;transition:.16s}
+.btn:hover{background:var(--mint);color:#03120e;box-shadow:0 0 16px rgba(0,245,184,.3)}
+.btn.ghost{border-color:var(--line2);background:transparent;color:var(--dim)}
+.btn.ghost:hover{border-color:var(--dim);color:var(--ink);box-shadow:none}
+.main{padding:22px 24px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+.hero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--mint);margin-bottom:6px}
+.hero h2{font-size:26px;font-weight:500;letter-spacing:.02em;display:flex;align-items:baseline;gap:12px}
+.hero h2 span{font-family:var(--mono);font-size:12px;color:var(--dim);font-weight:400;letter-spacing:.06em}
+.hero-meta{display:flex;gap:14px;margin-top:9px;font-family:var(--mono);font-size:10px;color:var(--faint)}
+.hero-meta b{color:var(--dim);font-weight:400}
+.hero-actions{display:flex;gap:8px;align-items:center}
+.status-badge{font-family:var(--mono);font-size:10px;padding:6px 10px;border:1px solid var(--mint-line);color:var(--mint);display:flex;align-items:center;gap:7px;letter-spacing:.1em}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metric{background:var(--panel2);border:1px solid var(--line);padding:13px 15px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.metric .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim)}
+.metric .v{font-family:var(--mono);font-size:25px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}
+.metric .v small{font-size:11px;color:var(--dim);margin-left:4px;font-weight:400}
+.metric .v.accent{color:var(--mint)}
+.metric .v.hot{color:var(--amber)}
+.blocktitle{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.blocktitle em{font-style:normal;color:var(--faint);letter-spacing:.04em}
+.sockets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.socket{background:var(--panel2);border:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:.18s}
+.socket.on{border-color:var(--mint-line);background:linear-gradient(120deg,var(--mint-soft),var(--panel2) 65%)}
+.socket .label{font-size:13px;font-weight:500}
+.socket .pw{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:5px;font-variant-numeric:tabular-nums}
+.socket.on .pw{color:var(--mint)}
+.switch{width:44px;height:22px;border:1px solid var(--line2);background:#070b10;position:relative;cursor:pointer;flex-shrink:0;transition:.2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--faint);transition:.2s}
+.socket.on .switch{border-color:var(--mint);box-shadow:0 0 12px rgba(0,245,184,.22)}
+.socket.on .switch::after{left:24px;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.airgrid{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center}
+.gauge{position:relative;width:200px;height:200px;margin:0 auto}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .track{fill:none;stroke:var(--line);stroke-width:8}
+.gauge .fill{fill:none;stroke:var(--mint);stroke-width:8;stroke-linecap:round;stroke-dasharray:502 628;filter:drop-shadow(0 0 6px rgba(0,245,184,.55));transition:stroke-dasharray .5s}
+.gauge .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .center .num{font-family:var(--mono);font-size:42px;font-weight:500;font-variant-numeric:tabular-nums}
+.gauge .center .unit{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);margin-top:2px}
+.gauge .center .tag{font-size:10px;color:var(--mint);margin-top:8px;border:1px solid var(--mint-line);padding:2px 8px}
+.sliderbox{background:var(--panel2);border:1px solid var(--line);padding:16px 18px}
+.sliderrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sliderrow .big{font-family:var(--mono);font-size:22px;color:var(--mint)}
+input[type=range]{width:100%;accent-color:var(--mint);cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:6px}
+.timers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.timer{background:var(--panel2);border:1px solid var(--line);padding:10px 11px;font-family:var(--mono);font-size:11px}
+.timer.locked{border-style:dashed;opacity:.6}
+.timer .t{color:var(--ink);font-size:13px}
+.timer .a{color:var(--dim);font-size:10px;margin-top:4px}
+.timer.locked .a{color:var(--amber)}
+.bars-chart{height:84px;display:flex;align-items:flex-end;gap:6px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line)}
+.bars-chart i{flex:1;background:linear-gradient(180deg,var(--mint),rgba(0,245,184,.15));min-height:6px;transition:height .4s}
+.right{padding:0;display:flex;flex-direction:column}
+.linkbox{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px;font-family:var(--mono);font-size:10px}
+.linkrow{display:flex;justify-content:space-between;gap:10px}
+.linkrow span{color:var(--faint)}
+.linkrow b{color:var(--ink);font-weight:400}
+.linkrow b.ok{color:var(--mint)}
+.logs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-height:430px}
+.log{font-family:var(--mono);font-size:10px;line-height:1.5;padding:7px 9px;background:rgba(15,23,34,.7);border-left:2px solid var(--line2);word-break:break-all}
+.log.set{border-left-color:var(--amber)}
+.log.state{border-left-color:var(--mint)}
+.log.warn{border-left-color:var(--pink)}
+.log .ts{color:var(--faint)}
+.log .dir{color:var(--dim);margin:0 6px}
+.log.set .dir{color:var(--amber)}
+.log.state .dir{color:var(--mint)}
+.log .body{color:var(--dim)}
+.bottombar{height:32px;border-top:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.08em}
+.bottombar b{color:var(--mint);font-weight:400}
+@media(max-width:1100px){.grid{grid-template-columns:210px minmax(0,1fr)}.col:last-child{display:none}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.col:first-child{max-height:190px;overflow:auto;border-right:none;border-bottom:1px solid var(--line2)}.metrics{grid-template-columns:repeat(2,1fr)}.sockets{grid-template-columns:1fr}.airgrid{grid-template-columns:1fr}.timers{grid-template-columns:repeat(2,1fr)}.topmeta .hide{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="scan"></div>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark"></div>
+    <h1>ZCONTROL</h1>
+    <div class="sub">// RECLAMATION TERMINAL v0.1</div>
+  </div>
+  <div class="topmeta">
+    <span class="pill hide"><i class="dot"></i> MQTT 10.0.0.124:1883</span>
+    <span class="pill hide">UDP 10181 / 10182</span>
+    <span class="pill"><i class="dot"></i> <span id="onlineCount">5</span> DEVICES ONLINE</span>
+  </div>
+</header>
+
+<div class="grid">
+  <aside class="col">
+    <div class="sechead"><span>DEVICE REGISTRY</span><b id="devTotal">06</b></div>
+    <div class="devices" id="deviceList"></div>
+    <div class="side-foot"><span>WHITELIST : ENFORCED</span><span>RUST CORE</span></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="hero">
+      <div>
+        <div class="eyebrow" id="eyebrow">DEVICE // zTC1_a1</div>
+        <h2 id="devTitle">客厅主排插 <span id="devSub">zTC1 · FW 1.0.2</span></h2>
+        <div class="hero-meta"><span>MAC <b id="devMac"></b></span><span>IP <b id="devIp"></b></span><span>LAST SEEN <b id="devSeen">2s ago</b></span></div>
+      </div>
+      <div class="hero-actions">
+        <div class="status-badge"><i class="dot"></i> ONLINE</div>
+        <button class="btn" id="syncBtn">同步 MQTT</button>
+        <button class="btn ghost" id="scanBtn">扫描</button>
+      </div>
+    </div>
+    <div id="panel"></div>
+  </main>
+
+  <aside class="col right">
+    <div class="sechead"><span>LIVE FRAME STREAM</span><b>TCP/UDP</b></div>
+    <div class="linkbox">
+      <div class="linkrow"><span>TRANSPORT</span><b class="ok">MQTT PRIMARY</b></div>
+      <div class="linkrow"><span>BROKER</span><b>10.0.0.124:1883</b></div>
+      <div class="linkrow"><span>DISCOVERY</span><b>UDP 255.255.255.255</b></div>
+      <div class="linkrow"><span>VALIDATOR</span><b class="ok">STRICT WHITELIST</b></div>
+      <div class="linkrow"><span>REJECTED / 1H</span><b>00</b></div>
+    </div>
+    <div class="logs" id="logs"></div>
+  </aside>
+</div>
+
+<footer class="bottombar">
+  <span>ZCONTROL-CORE <b>EDITION 2024</b> · TOKENIZED COMMANDS ONLY</span>
+  <span id="clock">--:--:--</span>
+</footer>
+</div>
+
+<script>
+const devices = [
+  {id:"tc1",kind:"zTC1",code:"zTC1_a1",name:"客厅主排插",mac:"b0f89311a9cc",ip:"192.168.1.42",fw:"1.0.2",online:true,
+   sockets:[{n:"总开关 / 机柜",p:186.4,on:true},{n:"显示器与音响",p:74.2,on:true},{n:"路由器 / NAS",p:31.8,on:true},{n:"备用插口",p:0,on:false}],
+   hist:[38,44,41,52,63,58,71,66,82,77,90,86]},
+  {id:"m1",kind:"zM1",code:"zM1",name:"悟空空气检测仪",mac:"b4e2d0093b1a",ip:"192.168.1.57",fw:"1.4.0",online:true,
+   pm25:18,hcho:0.03,temp:24.6,hum:46,brightness:3},
+  {id:"dc1",kind:"zDC1",code:"zDC1",name:"床头智能排插",mac:"ac67b208c4f1",ip:"192.168.1.63",fw:"0.9.8",online:true,
+   sockets:[{n:"台灯",p:12.6,on:true},{n:"加湿器",p:0,on:false}]},
+  {id:"a1",kind:"zA1",code:"zA1",name:"悟净空气净化器",mac:"d0c7e14a7f02",ip:"192.168.1.71",fw:"1.2.1",online:true,
+   fan:2,pm25:11,led:"#00f5b8"},
+  {id:"s7",kind:"zS7",code:"zS7",name:"S7 体重秤",mac:"e8db84f31209",ip:"192.168.1.88",fw:"0.7.3",online:false,weight:63.4},
+  {id:"bm",kind:"ButtonMate",code:"ButtonMate",name:"玄关按键伴侣",mac:"5ccf7f88a210",ip:"192.168.1.95",fw:"1.1.0",online:true,pressed:false}
+];
+let active = devices[0];
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,"0");
+const now = () => { const d=new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` };
+
+function log(dir, text, cls="state"){
+  const el=document.createElement("div");
+  el.className=`log ${cls}`;
+  el.innerHTML=`<span class="ts">${now()}</span><span class="dir">${dir}</span><span class="body">${text}</span>`;
+  const box=$("#logs"); box.prepend(el);
+  while(box.children.length>26) box.lastChild.remove();
+}
+function topic(d,suffix){ return `device/${d.kind.toLowerCase()}/${d.mac}/${suffix}` }
+
+function renderDevices(){
+  $("#deviceList").innerHTML = devices.map(d=>`
+    <div class="dev ${d.id===active.id?"active":""} ${d.online?"":"off"}" data-id="${d.id}">
+      <div class="dev-icon">${d.kind.slice(0,2).toUpperCase()}</div>
+      <div class="dev-main"><div class="dev-name">${d.name}</div><div class="dev-mac">${d.code} · ${d.mac.slice(-4)}</div></div>
+      <div class="dev-right"><i class="dot ${d.online?"":"off"}" style="width:5px;height:5px"></i>
+        <div class="bars"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll(".dev").forEach(el=>el.onclick=()=>{
+    active=devices.find(d=>d.id===el.dataset.id); renderDevices(); renderPanel();
+    log("→ STATE", `select ${topic(active,"state")}`, "set");
+  });
+  $("#onlineCount").textContent = devices.filter(d=>d.online).length;
+  $("#devTotal").textContent = pad(devices.length);
+}
+
+function socketPanel(d){
+  const total = d.sockets.reduce((s,x)=>s+x.p,0);
+  return `
+  <div class="metrics">
+    <div class="metric"><div class="k">TOTAL POWER</div><div class="v accent">${total.toFixed(1)}<small>W</small></div></div>
+    <div class="metric"><div class="k">VOLTAGE</div><div class="v">220.4<small>V</small></div></div>
+    <div class="metric"><div class="k">CURRENT</div><div class="v">${(total/220.4).toFixed(2)}<small>A</small></div></div>
+    <div class="metric"><div class="k">ACTIVE SOCKETS</div><div class="v">${d.sockets.filter(x=>x.on).length}<small>/ ${d.sockets.length}</small></div></div>
+  </div>
+  <div style="height:18px"></div>
+  <div class="blocktitle"><span>SOCKET MATRIX</span><em>CLICK TO TOGGLE · WHITELISTED CMD</em></div>
+  <div class="sockets">${d.sockets.map((s,i)=>`
+    <div class="socket ${s.on?"on":""}" data-socket="${i}">
+      <div><div class="label">CH0${i+1} · ${s.n}</div><div class="pw">${s.on?s.p.toFixed(1)+" W":"OFFLINE · 0.0 W"}</div></div>
+      <div class="switch"></div>
+    </div>`).join("")}</div>
+  <div style="height:18px"></div>
+  <div class="blocktitle"><span>POWER TELEMETRY</span><em>LAST 12 SAMPLES</em></div>
+  <div class="bars-chart">${d.hist.map(h=>`<i style="height:${Math.max(8,h)}%"></i>`).join("")}</div>`;
+}
+function m1Panel(d){
+  const dash=502 - 502*Math.min(1,d.pm25/75);
+  return `
+  <div class="airgrid">
+    <div class="gauge">
+      <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="80"/><circle class="fill" cx="100" cy="100" r="80" stroke-dasharray="${Math.max(20,dash)} 628"/></svg>
+      <div class="center"><div class="num">${d.pm25}</div><div class="unit">PM2.5 · µg/m³</div><div class="tag">优 / EXCELLENT</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+        <div class="metric"><div class="k">HCHO</div><div class="v">${d.hcho.toFixed(2)}<small>mg/m³</small></div></div>
+        <div class="metric"><div class="k">TEMP</div><div class="v">${d.temp.toFixed(1)}<small>°C</small></div></div>
+        <div class="metric"><div class="k">HUMIDITY</div><div class="v">${d.hum}<small>%</small></div></div>
+      </div>
+      <div class="sliderbox">
+        <div class="sliderrow"><span class="blocktitle" style="margin:0">SCREEN BRIGHTNESS</span><span class="big">L${d.brightness}</span></div>
+        <input type="range" min="0" max="4" step="1" value="${d.brightness}" id="bright">
+        <div class="scale"><span>OFF</span><span>1</span><span>2</span><span>3</span><span>MAX</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="height:18px"></div>
+  <div class="blocktitle"><span>BRIGHTNESS SCHEDULE</span><em>SLOT 5 RESERVED BY COUNTDOWN</em></div>
+  <div class="timers">
+    <div class="timer"><div class="t">08:30</div><div class="a">亮度 4 · ON</div></div>
+    <div class="timer"><div class="t">12:00</div><div class="a">亮度 2 · ON</div></div>
+    <div class="timer"><div class="t">19:00</div><div class="a">亮度 3 · ON</div></div>
+    <div class="timer"><div class="t">23:05</div><div class="a">关屏 · OFF</div></div>
+    <div class="timer locked"><div class="t">--:--</div><div class="a">倒计时占用</div></div>
+  </div>`;
+}
+function a1Panel(d){
+  return `
+  <div class="metrics">
+    <div class="metric"><div class="k">FAN LEVEL</div><div class="v accent">${d.fan}<small>/ 3</small></div></div>
+    <div class="metric"><div class="k">PM2.5 OUT</div><div class="v">${d.pm25}<small>µg/m³</small></div></div>
+    <div class="metric"><div class="k">MODE</div><div class="v">AUTO</div></div>
+    <div class="metric"><div class="k">LED</div><div class="v" style="color:${d.led}">●</div></div>
+  </div>
+  <div style="height:18px"></div>
+  <div class="blocktitle"><span>FAN CONTROL</span><em>CMD: set_fan · RANGE 0..3</em></div>
+  <div class="sockets">${[0,1,2,3].map(i=>`
+    <div class="socket ${i===d.fan?"on":""}" data-fan="${i}">
+      <div><div class="label">${["待机","静音","标准","强力"][i]}</div><div class="pw">FAN LEVEL ${i}</div></div>
+      <div class="switch" style="${i===d.fan?"":"opacity:.4"}"></div>
+    </div>`).join("")}</div>`;
+}
+function genericPanel(d){
+  return `
+  <div class="metrics">
+    <div class="metric"><div class="k">STATE</div><div class="v accent">${d.online?"READY":"OFFLINE"}</div></div>
+    <div class="metric"><div class="k">PROTOCOL</div><div class="v">UDP<small>+MQTT</small></div></div>
+    <div class="metric"><div class="k">SEQUENCE</div><div class="v">${pad(Math.floor(Math.random()*99))}</div></div>
+    <div class="metric"><div class="k">WHITELIST</div><div class="v">PASS</div></div>
+  </div>
+  <div style="height:18px"></div>
+  <div class="blocktitle"><span>DEVICE TELEMETRY</span><em>READ ONLY FRAME</em></div>
+  <div class="sliderbox"><pre style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.7">${JSON.stringify({
+    mac:d.mac, kind:d.kind, firmware:d.fw, online:d.online,
+    [d.id==="s7"?"weight_kg":"pressed"]: d.id==="s7"?d.weight:d.pressed
+  },null,2)}</pre></div>`;
+}
+function renderPanel(){
+  const d=active;
+  $("#eyebrow").textContent = `DEVICE // ${d.code}`;
+  $("#devTitle").innerHTML = `${d.name} <span id="devSub">${d.kind} · FW ${d.fw}</span>`;
+  $("#devMac").textContent = d.mac;
+  $("#devIp").textContent = d.ip;
+  const html = d.sockets?socketPanel(d):d.id==="m1"?m1Panel(d):d.id==="a1"?a1Panel(d):genericPanel(d);
+  $("#panel").innerHTML=html;
+  document.querySelectorAll("[data-socket]").forEach(el=>el.onclick=()=>{
+    const s=d.sockets[+el.dataset.socket];
+    if(!s.on && s.p===0) s.p=+(8+Math.random()*90).toFixed(1);
+    s.on=!s.on; if(!s.on) s.p=0;
+    log("→ SET", `${topic(d,"set")} {"socket_${el.dataset.socket}":${s.on}}`, "set");
+    log("← ACK", `${topic(d,"state")} {"socket_${el.dataset.socket}":${s.on},"power":${s.p}}`);
+    renderPanel();
+  });
+  document.querySelectorAll("[data-fan]").forEach(el=>el.onclick=()=>{
+    d.fan=+el.dataset.fan;
+    log("→ SET", `${topic(d,"set")} {"fan_level":${d.fan}}`, "set");
+    log("← ACK", `${topic(d,"state")} {"fan_level":${d.fan}}`);
+    renderPanel();
+  });
+  const br=$("#bright");
+  if(br) br.oninput=e=>{
+    d.brightness=+e.target.value;
+    $("#panel .sliderrow .big").textContent=`L${d.brightness}`;
+    log("→ SET", `${topic(d,"set")} {"brightness":${d.brightness}}`, "set");
+  };
+}
+$("#syncBtn").onclick=()=>{
+  log("→ SET", `${topic(active,"set")} {"mqtt_sync":"10.0.0.124:1883"}`, "set");
+  log("← ACK", `${topic(active,"availability")} {"status":"synced"}`, "state");
+};
+$("#scanBtn").onclick=()=>{
+  log("→ UDP", `255.255.255.255:10181 {"cmd":"discover"}`, "set");
+  setTimeout(()=>log("← UDP", `10182 ${devices.length} frames · whitelist OK`, "state"),260);
+};
+setInterval(()=>{
+  $("#clock").textContent=now();
+  const d=devices.find(x=>x.sockets&&x.online);
+  if(d){
+    d.sockets.forEach(s=>{ if(s.on) s.p=+(s.p*(0.97+Math.random()*0.06)).toFixed(1) });
+    d.hist.shift(); d.hist.push(d.sockets.reduce((a,b)=>a+b.p,0));
+    if(active.id===d.id) renderPanel();
+  }
+  const m=devices.find(x=>x.id==="m1");
+  m.pm25=Math.max(8,Math.min(35,m.pm25+(Math.random()>.5?1:-1)));
+  log("← SENSOR", `device/zm1/${m.mac}/sensor {"pm25":${m.pm25},"hcho":${m.hcho},"temp":${m.temp}}`);
+},2600);
+
+log("BOOT", "zcontrol-core 0.1.0 · whitelist validator active");
+log("← UDP", "10182 discovered 6 devices across 2 firmware generations");
+log("→ MQTT", "connected 10.0.0.124:1883 · subscribed device/+/+/state, sensor");
+renderDevices(); renderPanel();
+</script>
+</body>
+</html>

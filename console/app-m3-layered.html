@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>离家 lihome · 分层界面</title>
+<style>
+:root{
+  --primary:#3b6488; --on-primary:#fff; --primary-container:#d4e5f7; --on-primary-container:#163a58;
+  --surface:#f7f8fa;                 /* L0 页面底层 */
+  --surface-low:#f1f3f6;             /* L1 分组容器 */
+  --surface-container:#eef0f4;       /* L2 卡片 */
+  --surface-high:#e6eaf0;            /* L3 卡片内嵌块 */
+  --surface-highest:#dce3ec;         /* L4 选中/强调块 */
+  --on-surface:#1b1d21; --on-surface-variant:#5c626b; --outline:#c4ccd6;
+  --radius:24px; --font:Roboto,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:#e8ebef;display:flex;justify-content:center;align-items:flex-start;padding:24px 16px;font-family:var(--font);color:var(--on-surface)}
+.phone{width:100%;max-width:412px;background:var(--surface);min-height:860px;position:relative;box-shadow:0 12px 48px rgba(20,30,45,.14);border-radius:28px;overflow:hidden}
+.statusbar{height:34px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500}
+.statusbar .right{display:flex;align-items:center;gap:6px;font-size:10px}
+.statusbar svg{width:14px;height:14px;fill:var(--on-surface)}
+.appbar{height:62px;padding:0 16px 0 24px;display:flex;align-items:center;justify-content:space-between}
+.appbar h1{font-size:28px;font-weight:400;letter-spacing:-.02em}
+.iconbtn{width:40px;height:40px;border:none;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%;color:var(--on-surface-variant)}
+.iconbtn:hover{background:var(--surface-high)}
+.iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crumb{display:flex;align-items:center;gap:6px;padding:0 22px 8px;font-size:12px;color:var(--on-surface-variant)}
+.crumb b{color:var(--primary);font-weight:500}
+.scroll{padding:0 16px 100px;max-height:760px;overflow:auto}
+.scroll::-webkit-scrollbar{width:0}
+.section{margin-top:20px}
+.section:first-child{margin-top:4px}
+.section-label{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--on-surface-variant);padding:0 8px 9px;display:flex;justify-content:space-between}
+.section-label span{color:var(--primary);font-weight:500;letter-spacing:0}
+.card{background:var(--surface-container);border-radius:var(--radius);padding:20px}
+.card+.card{margin-top:12px}
+.status-card{display:flex;align-items:center;gap:14px;min-height:72px;padding:16px 20px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--primary-container);display:grid;place-items:center;flex-shrink:0;color:var(--primary)}
+.avatar svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.status-card .txt{font-size:15px}
+.card-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.card-head .title{font-size:16px;font-weight:500;letter-spacing:-.01em}
+.card p{font-size:14px;line-height:1.62;color:var(--on-surface-variant)}
+.card p+p{margin-top:12px}
+.card a{color:var(--primary);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chipbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border:none;border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;transition:.18s}
+.chipbtn:hover{filter:brightness(1.07)}
+.chipbtn.tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.chipbtn.outline{background:transparent;color:var(--primary);border:1px solid var(--outline)}
+.chipbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile{background:var(--surface-high);border-radius:16px;padding:14px 16px}
+.tile+.tile{margin-top:8px}
+.tile-row{display:flex;align-items:center;gap:12px;cursor:pointer}
+.tile-row .avatar{width:36px;height:36px}
+.tile-row .info{flex:1;min-width:0}
+.tile-row .name{font-size:15px;font-weight:500}
+.tile-row .meta{font-size:12px;color:var(--on-surface-variant);margin-top:2px}
+.tile-row .tele{font-size:12px;color:var(--primary);margin-top:3px;font-variant-numeric:tabular-nums}
+.tile-row .arrow{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--primary)}
+.tile-row .arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--primary-container);color:var(--on-primary-container);font-weight:500;white-space:nowrap}
+.pill.muted{background:var(--surface-highest);color:var(--on-surface-variant)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;font-size:13px}
+.kv+.kv{border-top:1px solid var(--surface-highest)}
+.kv span{color:var(--on-surface-variant)}
+.kv b{font-weight:500;font-variant-numeric:tabular-nums}
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{background:var(--surface-high);border-radius:16px;padding:14px 16px}
+.metric .k{font-size:12px;color:var(--on-surface-variant)}
+.metric .v{font-size:25px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.metric .v small{font-size:12px;font-weight:400;color:var(--on-surface-variant);margin-left:3px}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px}
+.switchrow+.switchrow{border-top:1px solid var(--surface-highest)}
+.switchrow .t{font-size:15px;font-weight:500}
+.switchrow .s{font-size:12px;color:var(--on-surface-variant);margin-top:2px}
+.sw{width:50px;height:30px;border-radius:999px;background:var(--outline);position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:.2s}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:23px}
+.seek{width:100%;accent-color:var(--primary);margin:12px 0 4px;cursor:pointer}
+.search{width:100%;height:42px;border:none;border-radius:14px;background:var(--surface-high);padding:0 16px;font-family:inherit;font-size:14px;color:var(--on-surface);outline:none}
+.search::placeholder{color:var(--on-surface-variant)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{height:32px;padding:0 14px;border:1px solid var(--outline);border-radius:999px;background:transparent;color:var(--on-surface-variant);font-family:inherit;font-size:12px;cursor:pointer}
+.chip.on{background:var(--primary-container);border-color:transparent;color:var(--on-primary-container);font-weight:500}
+.range{display:flex;gap:6px;margin-bottom:12px}
+.range button{flex:1;height:30px;border:none;border-radius:10px;background:var(--surface-high);color:var(--on-surface-variant);font-family:inherit;font-size:12px;cursor:pointer}
+.range button.on{background:var(--primary);color:var(--on-primary)}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.chart-head .big{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+.chart-head .delta{font-size:11px;color:var(--on-primary-container);background:var(--primary-container);padding:3px 9px;border-radius:999px}
+.chart{width:100%;height:146px;display:block}
+.chart .grid{stroke:var(--surface-highest);stroke-width:1}
+.chart .area{fill:var(--primary-container);opacity:.6}
+.chart .line{fill:none;stroke:var(--primary);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.chart .pt{fill:#fff;stroke:var(--primary);stroke-width:2}
+.chart .ax{fill:var(--on-surface-variant);font-size:9px;font-family:var(--font)}
+.chart-stats{display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-variant);margin-top:6px}
+.chart-wrap{position:relative}
+.chart .cursor{stroke:var(--primary);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+.chart .focus{fill:var(--primary);stroke:#fff;stroke-width:2;opacity:0}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--surface-highest);border-radius:12px;box-shadow:0 4px 16px rgba(20,30,45,.16);padding:7px 11px;white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 10px));transition:opacity .12s;z-index:3}
+.tip.show{opacity:1}
+.tip .tv{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.tip .tt{font-size:10px;color:var(--on-surface-variant);margin-top:2px}
+.rec{display:flex;align-items:center;gap:12px;padding:11px 2px}
+.rec+.rec{border-top:1px solid var(--surface-highest)}
+.rec .dotc{width:9px;height:9px;border-radius:50%;background:var(--primary);flex-shrink:0;opacity:.75}
+.rec .body{flex:1;min-width:0}
+.rec .r1{font-size:14px;font-weight:500}
+.rec .r2{font-size:11px;color:var(--on-surface-variant);margin-top:2px}
+.rec .rv{text-align:right;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec .rt{font-size:10px;color:var(--on-surface-variant);margin-top:2px}
+.morebtn{border:none;background:none;color:var(--primary);font-family:inherit;font-size:13px;font-weight:500;padding:12px 0 2px;cursor:pointer;width:100%;text-align:center}
+.nav{position:absolute;bottom:0;left:0;right:0;height:78px;background:var(--surface);border-top:1px solid var(--surface-highest);display:flex;justify-content:space-around;align-items:center;padding:0 6px 8px}
+.nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;font-size:11px;color:var(--on-surface-variant);cursor:pointer;padding:8px 16px;border-radius:16px}
+.nav button.active{color:var(--on-primary-container);background:var(--primary-container)}
+.nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu{position:absolute;top:94px;right:16px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(20,30,45,.18);padding:8px;z-index:20;display:none;min-width:196px}
+.menu.open{display:block}
+.menu .lbl{font-size:11px;color:var(--on-surface-variant);padding:8px 12px 6px}
+.swatches{display:flex;gap:8px;padding:0 12px 10px}
+.swatches i{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.swatches i.sel{border-color:var(--on-surface)}
+.menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 12px;font-family:inherit;font-size:14px;border-radius:10px;cursor:pointer}
+.menu button:hover{background:var(--surface-container)}
+.view{display:none}.view.show{display:block}
+.back{display:flex;align-items:center;gap:6px;border:none;background:none;color:var(--primary);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;padding:6px 0 0 20px}
+.back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span>14:36</span>
+    <span class="right"><span>13.9 KB/s</span><span>5G</span>
+      <svg viewBox="0 0 24 24"><path d="M2 20h3v-5H2zm5 0h3v-9H7zm5 0h3V7h-3zm5 0h3V3h-3z"/></svg>
+      <span>68</span>
+      <svg viewBox="0 0 24 24"><path d="M4 7h14v10H4z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="19" y="10" width="2" height="4"/></svg>
+    </span>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="lbl">Material You 动态配色</div>
+    <div class="swatches">
+      <i style="background:#3b6488" class="sel" data-c="blue"></i>
+      <i style="background:#006b64" data-c="teal"></i>
+      <i style="background:#6750a4" data-c="purple"></i>
+      <i style="background:#a84432" data-c="coral"></i>
+    </div>
+    <button id="resetBtn">重置设备状态</button>
+  </div>
+
+  <!-- 层级 1：概览 -->
+  <div class="view show" id="view-home">
+    <div class="appbar">
+      <h1>离家</h1>
+      <div style="display:flex">
+        <button class="iconbtn" id="themeBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+        <button class="iconbtn" id="moreBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="section">
+        <div class="section-label">实时数据 <span>L0 · 设备遥测聚合</span></div>
+        <div class="card" id="telemetryCard">
+          <div class="metric-grid">
+            <div class="metric" data-open="m1"><div class="k">室内温度 · zM1</div><div class="v" id="tTemp">24.6<small>°C</small></div></div>
+            <div class="metric" data-open="m1"><div class="k">相对湿度 · zM1</div><div class="v" id="tHum">46<small>%</small></div></div>
+            <div class="metric" data-open="m1"><div class="k">PM2.5 · zM1</div><div class="v" id="tPm">18<small>µg/m³</small></div></div>
+            <div class="metric" data-open="s7"><div class="k">最近体重 · zS7</div><div class="v" id="tWeight">63.4<small>kg</small></div></div>
+          </div>
+          <div class="tile" style="margin-top:10px">
+            <div class="kv"><span>甲醛 · zM1</span><b id="tHcho">0.03 mg/m³</b></div>
+            <div class="kv"><span>总功率 · zTC1 + zDC1</span><b id="tPower">305.0 W</b></div>
+            <div class="kv"><span>净化器风速 · zA1</span><b id="tFan">2 档 / 标准</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">历史趋势 <span>L1 · 曲线与记录</span></div>
+        <div class="card">
+          <div class="chips" id="metricChips">
+            <button class="chip on" data-m="weight">体重</button>
+            <button class="chip" data-m="temp">温度</button>
+            <button class="chip" data-m="hum">湿度</button>
+            <button class="chip" data-m="pm25">PM2.5</button>
+            <button class="chip" data-m="power">功率</button>
+          </div>
+          <div class="range" id="rangeBtns">
+            <button data-r="24h" class="on">24 小时</button>
+            <button data-r="7d">7 天</button>
+            <button data-r="30d">30 天</button>
+          </div>
+          <div class="tile">
+            <div class="chart-head"><div class="big" id="chartNow">63.4 kg</div><div class="delta" id="chartDelta">-1.2 kg</div></div>
+            <div class="chart-wrap">
+              <svg class="chart" id="chart" viewBox="0 0 340 146"></svg>
+              <div class="tip" id="chartTip"><div class="tv" id="tipVal"></div><div class="tt" id="tipTime"></div></div>
+            </div>
+            <div class="chart-stats"><span id="chartMin">最低 63.4</span><span id="chartAvg">均值 63.9</span><span id="chartMax">最高 64.6</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">历史记录 <span>L2 · 设备上报流水</span></div>
+        <div class="card">
+          <div class="chips" id="recordChips">
+            <button class="chip on" data-f="all">全部</button>
+            <button class="chip" data-f="weight">体重</button>
+            <button class="chip" data-f="th">温湿度</button>
+            <button class="chip" data-f="air">空气</button>
+            <button class="chip" data-f="power">功耗</button>
+          </div>
+          <div class="tile" id="recordList"></div>
+          <button class="morebtn" id="moreRecBtn">展开更多记录</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">最近设备 <span>L2 · 快捷入口</span></div>
+        <div class="card" style="padding:12px">
+          <div id="recentList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 层级 2：设备列表 -->
+  <div class="view" id="view-devices">
+    <div class="appbar"><h1>设备</h1><button class="iconbtn" id="addBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="scroll">
+      <div class="section">
+        <div class="section-label">服务状态 <span>L0</span></div>
+        <div class="card status-card">
+          <div class="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg></div>
+          <div class="txt" id="homeStatus">离家已就绪 · MQTT 已连接</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">启动方式 <span>L1 · 入口</span></div>
+        <div class="card">
+          <div class="card-head">
+            <div class="avatar"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+            <div class="title">通过无线发现启动</div>
+          </div>
+          <p>在 Android 11 或更高版本上，可通过 UDP 广播（10181 / 10182）直接发现斐讯设备并接管控制，无需连接计算机。</p>
+          <div class="actions">
+            <button class="chipbtn" id="scanBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>扫描设备</button>
+            <button class="chipbtn tonal" id="toDevicesBtn">添加设备</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="avatar"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></div>
+            <div class="title">通过连接电脑刷写固件</div>
+          </div>
+          <p>官方服务停用的设备需借助 adb 刷入 z 系列固件，之后即可在此配网与激活。</p>
+          <div class="actions"><button class="chipbtn outline" id="cmdBtn"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>查看命令</button></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">筛选 <span>L1</span></div>
+        <input class="search" id="search" placeholder="搜索名称、型号或 MAC">
+      </div>
+      <div class="section">
+        <div class="section-label">在线 <span id="onlineNum">3</span></div>
+        <div id="onlineList"></div>
+      </div>
+      <div class="section">
+        <div class="section-label">离线 <span id="offlineNum">0</span></div>
+        <div id="offlineList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 层级 3：连接配置 -->
+  <div class="view" id="view-connect">
+    <div class="appbar"><h1>连接</h1></div>
+    <div class="scroll">
+      <div class="section">
+        <div class="section-label">链路层 <span>L1 · Transport</span></div>
+        <div class="card">
+          <div class="card-head"><div class="avatar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1" fill="currentColor" stroke="none"/></svg></div><div class="title">MQTT 服务器</div></div>
+          <div class="tile">
+            <div class="kv"><span>Broker</span><b>10.0.0.124:1883</b></div>
+            <div class="kv"><span>主题前缀</span><b>device/&lt;kind&gt;/&lt;mac&gt;</b></div>
+            <div class="kv"><span>自动重连</span><b>已启用</b></div>
+          </div>
+          <div class="actions"><button class="chipbtn" id="syncAllBtn">同步到全部设备</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="avatar"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg></div><div class="title">UDP 局域网发现</div></div>
+          <div class="tile">
+            <div class="kv"><span>广播地址</span><b>255.255.255.255</b></div>
+            <div class="kv"><span>收发端口</span><b>10181 / 10182</b></div>
+          </div>
+          <div class="actions"><button class="chipbtn tonal" id="scanBtn2">立即扫描</button></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-label">安全层 <span>L2 · Validator</span></div>
+        <div class="card">
+          <div class="tile">
+            <div class="kv"><span>指令白名单</span><b>强制启用</b></div>
+            <div class="kv"><span>字段 / 范围校验</span><b>严格模式</b></div>
+            <div class="kv"><span>最近拦截</span><b>0 条</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 层级 4：设置 -->
+  <div class="view" id="view-settings">
+    <div class="appbar"><h1>设置</h1></div>
+    <div class="scroll">
+      <div class="section">
+        <div class="section-label">外观 <span>L1</span></div>
+        <div class="card">
+          <div class="title" style="font-size:16px;font-weight:500;margin-bottom:14px">Material You 动态配色</div>
+          <div class="tile"><div class="swatches" style="padding:2px 0;display:flex;gap:12px">
+            <i style="background:#3b6488" class="sel" data-c="blue"></i>
+            <i style="background:#006b64" data-c="teal"></i>
+            <i style="background:#6750a4" data-c="purple"></i>
+            <i style="background:#a84432" data-c="coral"></i>
+          </div></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-label">关于 <span>L1</span></div>
+        <div class="card"><div class="tile">
+          <div class="kv"><span>应用</span><b>离家 · lihome</b></div>
+          <div class="kv"><span>协议核心</span><b>Rust · edition 2024</b></div>
+          <div class="kv"><span>版本</span><b>0.1.0</b></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 层级 5：设备详情 -->
+  <div class="view" id="view-detail">
+    <button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>返回</button>
+    <div class="crumb">设备 / <b id="crumbName">客厅主排插</b></div>
+    <div class="appbar" style="padding-top:0"><h1 id="dTitle" style="font-size:25px">客厅主排插</h1></div>
+    <div class="scroll">
+      <div class="section">
+        <div class="section-label">设备身份 <span>L1</span></div>
+        <div class="card status-card">
+          <div class="avatar"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+          <div class="txt" id="dSub">zTC1_a1 · 在线</div>
+        </div>
+      </div>
+      <div id="dPanel"></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="active" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>概览</button>
+    <button data-tab="devices"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>设备</button>
+    <button data-tab="connect"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg>连接</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4m0-12.8-1.4 1.4m-10 10L5.6 18.4"/></svg>设置</button>
+  </div>
+</div>
+
+<script>
+const devices=[
+ {id:"tc1",code:"zTC1_a1",name:"客厅主排插",mac:"b0f89311a9cc",fw:"1.0.2",online:true,
+  sockets:[{n:"机柜 / 总开关",p:186.4,on:true},{n:"显示器与音响",p:74.2,on:true},{n:"路由器 / NAS",p:31.8,on:true},{n:"备用插口",p:0,on:false}]},
+ {id:"m1",code:"zM1",name:"悟空空气检测仪",mac:"b4e2d0093b1a",fw:"1.4.0",online:true,pm25:18,hcho:0.03,temp:24.6,hum:46,brightness:3},
+ {id:"dc1",code:"zDC1",name:"床头智能排插",mac:"ac67b208c4f1",fw:"0.9.8",online:true,
+  sockets:[{n:"台灯",p:12.6,on:true},{n:"加湿器",p:0,on:false}]},
+ {id:"a1",code:"zA1",name:"悟净空气净化器",mac:"d0c7e14a7f02",fw:"1.2.1",online:true,fan:2,pm25:11,led:"#3b6488"},
+ {id:"s7",code:"zS7",name:"S7 体重秤",mac:"e8db84f31209",fw:"0.7.3",online:true,weight:63.4,bmi:22.1,battery:85,last:"今天 07:42",history:[64.2,64.0,63.8,63.7,63.5,63.4,63.4]},
+ {id:"th1",code:"zTH1",name:"卧室温湿度计",mac:"6c5ab312e740",fw:"1.0.5",online:true,temp:23.8,hum:51,battery:92,signal:-58,trend:[23.4,23.5,23.6,23.7,23.8,23.8,23.8]},
+ {id:"bm",code:"ButtonMate",name:"玄关按键伴侣",mac:"5ccf7f88a210",fw:"1.1.0",online:true,pressed:false,count:17,last:"今天 08:15"}
+];
+function summary(d){
+  if(d.sockets){const w=d.sockets.reduce((a,b)=>a+b.p,0);return `${w.toFixed(1)} W · ${d.sockets.filter(s=>s.on).length}/${d.sockets.length} 路开启`}
+  if(d.id==="m1")return `PM2.5 ${d.pm25} · ${d.temp.toFixed(1)}°C · ${d.hum}%`;
+  if(d.id==="a1")return `PM2.5 ${d.pm25} · 风速 ${d.fan} 档`;
+  if(d.id==="s7")return `${d.weight.toFixed(1)} kg · BMI ${d.bmi} · 电量 ${d.battery}%`;
+  if(d.id==="th1")return `${d.temp.toFixed(1)}°C · ${d.hum}% RH · 电量 ${d.battery}%`;
+  if(d.id==="bm")return `${d.pressed?"已按下":"待触发"} · 今日 ${d.count} 次`;
+  return "";
+}
+function telemetry(){
+  const g=id=>devices.find(d=>d.id===id);
+  const m=g("m1"), s=g("s7"), a=g("a1");
+  const total=g("tc1").sockets.concat(g("dc1").sockets).reduce((x,y)=>x+y.p,0);
+  $("#tTemp").innerHTML=`${m.temp.toFixed(1)}<small>°C</small>`;
+  $("#tHum").innerHTML=`${m.hum}<small>%</small>`;
+  $("#tPm").innerHTML=`${m.pm25}<small>µg/m³</small>`;
+  $("#tWeight").innerHTML=`${s.weight.toFixed(1)}<small>kg</small>`;
+  $("#tHcho").textContent=`${m.hcho.toFixed(2)} mg/m³`;
+  $("#tPower").textContent=`${total.toFixed(1)} W`;
+  $("#tFan").textContent=`${a.fan} 档 / ${["待机","静音","标准","强力"][a.fan]}`;
+}
+let current=null;
+const $=(s,r=document)=>r.querySelector(s);
+const themes={blue:["#3b6488","#d4e5f7","#163a58"],teal:["#006b64","#cbe9e5","#004740"],purple:["#6750a4","#e8ddff","#4f378b"],coral:["#a84432","#f9ded7","#7d2b1d"]};
+const ICON=`<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9z"/></svg>`;
+const ARROW=`<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
+function sw(on){return `<div class="sw ${on?"on":""}"></div>`}
+function tile(d){
+  return `<div class="tile tile-row" data-id="${d.id}">
+    <div class="avatar">${ICON}</div>
+    <div class="info"><div class="name">${d.name}</div><div class="meta">${d.code} · ${d.mac.slice(-4)}</div><div class="tele">${summary(d)}</div></div>
+    <span class="pill ${d.online?"":"muted"}">${d.online?"在线":"离线"}</span>
+    <div class="arrow">${ARROW}</div>
+  </div>`;
+}
+function bindTiles(root){
+  root.querySelectorAll(".tile-row").forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
+}
+function renderLists(q=""){
+  const f=devices.filter(d=>(d.name+d.code+d.mac).toLowerCase().includes(q.toLowerCase()));
+  const on=f.filter(d=>d.online), off=f.filter(d=>!d.online);
+  $("#onlineNum").textContent=on.length; $("#offlineNum").textContent=off.length;
+  $("#onlineList").innerHTML=on.map(tile).join("")||`<div class="card" style="padding:16px;color:var(--on-surface-variant);font-size:14px">无匹配设备</div>`;
+  $("#offlineList").innerHTML=off.map(tile).join("")||`<div class="card" style="padding:16px;color:var(--on-surface-variant);font-size:14px">无离线设备</div>`;
+  $("#recentList").innerHTML=f.slice(0,2).map(tile).join("");
+  bindTiles($("#onlineList"));bindTiles($("#offlineList"));bindTiles($("#recentList"));
+  telemetry();renderChart();
+}
+function show(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("show"));
+  $("#view-"+v).classList.add("show");
+  document.querySelectorAll(".scroll").forEach(x=>x.scrollTop=0);
+}
+function navTo(t){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  show(t);
+}
+function openDetail(id){
+  current=devices.find(d=>d.id===id);
+  $("#crumbName").textContent=current.name;
+  $("#dTitle").textContent=current.name;
+  $("#dSub").textContent=`${current.code} · ${current.mac.slice(-4)} · ${current.online?"在线":"离线"} · FW ${current.fw}`;
+  renderDetail(); show("detail");
+}
+function renderDetail(){
+  const d=current;
+  if(d.sockets){
+    const total=d.sockets.reduce((a,b)=>a+b.p,0);
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">实时指标 <span>L2</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">总功率</div><div class="v">${total.toFixed(1)}<small>W</small></div></div>
+          <div class="metric"><div class="k">电压</div><div class="v">220.4<small>V</small></div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">插口控制 <span>L2 · 白名单指令</span></div>
+        <div class="card">${d.sockets.map((s,i)=>`<div class="switchrow" data-s="${i}">
+          <div><div class="t">CH0${i+1} · ${s.n}</div><div class="s">${s.on?s.p.toFixed(1)+" W":"已关闭"}</div></div>${sw(s.on)}
+        </div>`).join("")}</div>
+      </div>
+      <div class="section"><div class="section-label">设备信息 <span>L2</span></div>
+        <div class="card"><div class="tile">
+          <div class="kv"><span>MAC 地址</span><b>${d.mac}</b></div>
+          <div class="kv"><span>固件版本</span><b>v${d.fw}</b></div>
+        </div></div>
+      </div>`;
+    document.querySelectorAll("[data-s]").forEach(el=>el.onclick=()=>{
+      const s=d.sockets[+el.dataset.s]; s.on=!s.on;
+      if(s.on&&s.p===0)s.p=+(10+Math.random()*60).toFixed(1); if(!s.on)s.p=0;
+      renderDetail();renderLists();
+    });
+  }else if(d.id==="m1"){
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">实时指标 <span>L2</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">PM2.5</div><div class="v">${d.pm25}<small>µg/m³</small></div></div>
+          <div class="metric"><div class="k">甲醛</div><div class="v">${d.hcho.toFixed(2)}<small>mg/m³</small></div></div>
+          <div class="metric"><div class="k">温度</div><div class="v">${d.temp.toFixed(1)}<small>°C</small></div></div>
+          <div class="metric"><div class="k">湿度</div><div class="v">${d.hum}<small>%</small></div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">屏幕亮度 <span>L2</span></div>
+        <div class="card"><div class="card-head"><div class="title">亮度档位</div><div class="pill" id="bp">L${d.brightness}</div></div>
+        <input class="seek" type="range" min="0" max="4" step="1" value="${d.brightness}" id="bright"></div>
+      </div>`;
+    $("#bright").oninput=e=>{d.brightness=+e.target.value;$("#bp").textContent="L"+d.brightness};
+  }else if(d.id==="s7"){
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">测量数据 <span>L2 · 仅体重</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">体重</div><div class="v">${d.weight.toFixed(1)}<small>kg</small></div></div>
+          <div class="metric"><div class="k">BMI</div><div class="v">${d.bmi}<small>kg/m²</small></div></div>
+          <div class="metric"><div class="k">电池电量</div><div class="v">${d.battery}<small>%</small></div></div>
+          <div class="metric"><div class="k">最近测量</div><div class="v" style="font-size:17px">${d.last}</div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">体重趋势 <span>L2 · 近 7 次</span></div>
+        <div class="card"><div style="height:76px;display:flex;align-items:flex-end;gap:6px">${d.history.map(v=>`<i style="flex:1;height:${Math.max(12,100-(v-62)*16)}%;background:var(--primary);border-radius:4px 4px 0 0;opacity:.75"></i>`).join("")}</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-variant);margin-top:8px"><span>${d.history[0]} kg</span><span>${d.history[d.history.length-1]} kg</span></div></div>
+      </div>`;
+  }else if(d.id==="th1"){
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">实时读数 <span>L2</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">温度</div><div class="v">${d.temp.toFixed(1)}<small>°C</small></div></div>
+          <div class="metric"><div class="k">相对湿度</div><div class="v">${d.hum}<small>% RH</small></div></div>
+          <div class="metric"><div class="k">电池电量</div><div class="v">${d.battery}<small>%</small></div></div>
+          <div class="metric"><div class="k">信号强度</div><div class="v">${d.signal}<small>dBm</small></div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">温度走势 <span>L2 · 24h</span></div>
+        <div class="card"><div style="height:64px;display:flex;align-items:flex-end;gap:6px">${d.trend.map(v=>`<i style="flex:1;height:${(v-22.5)*26+20}%;background:var(--primary);border-radius:4px 4px 0 0;opacity:.65"></i>`).join("")}</div></div>
+      </div>`;
+  }else if(d.id==="bm"){
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">按键状态 <span>L2</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">当前状态</div><div class="v" style="font-size:19px">${d.pressed?"已按下":"待触发"}</div></div>
+          <div class="metric"><div class="k">今日触发</div><div class="v">${d.count}<small>次</small></div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">模拟触发 <span>L2</span></div>
+        <div class="card"><div class="switchrow" id="pressRow">
+          <div><div class="t">按键触发测试</div><div class="s">最近触发：${d.last}</div></div>${sw(d.pressed)}
+        </div></div>
+      </div>`;
+    $("#pressRow").onclick=()=>{d.pressed=!d.pressed;if(d.pressed)d.count++;renderDetail();renderLists()};
+  }else if(d.id==="a1"){
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">实时指标 <span>L2</span></div>
+        <div class="card"><div class="metric-grid">
+          <div class="metric"><div class="k">出风 PM2.5</div><div class="v">${d.pm25}<small>µg/m³</small></div></div>
+          <div class="metric"><div class="k">风速档位</div><div class="v">${d.fan}<small>/ 3</small></div></div>
+        </div></div>
+      </div>
+      <div class="section"><div class="section-label">风速控制 <span>L2</span></div>
+        <div class="card">${["待机","静音","标准","强力"].map((n,i)=>`<div class="switchrow" data-f="${i}">
+          <div><div class="t">${n}</div><div class="s">FAN LEVEL ${i}</div></div>${sw(d.fan===i)}
+        </div>`).join("")}</div>
+      </div>`;
+    document.querySelectorAll("[data-f]").forEach(el=>el.onclick=()=>{d.fan=+el.dataset.f;renderDetail();renderLists()});
+  }else{
+    $("#dPanel").innerHTML=`
+      <div class="section"><div class="section-label">设备信息 <span>L2</span></div>
+        <div class="card"><div class="tile">
+          <div class="kv"><span>MAC 地址</span><b>${d.mac}</b></div>
+          <div class="kv"><span>固件版本</span><b>v${d.fw}</b></div>
+          <div class="kv"><span>状态</span><b>${d.online?"在线":"离线"}</b></div>
+        </div></div>
+      </div>`;
+  }
+}
+const history={
+ weight:{unit:"kg",dec:1,v:[64.6,64.5,64.5,64.4,64.4,64.3,64.3,64.2,64.2,64.2,64.1,64.1,64.0,64.0,64.0,63.9,63.9,63.8,63.8,63.7,63.7,63.6,63.6,63.5,63.5,63.5,63.4,63.4,63.4,63.4]},
+ temp:{unit:"°C",dec:1,v:[23.2,23.3,23.4,23.5,23.6,23.8,24.0,24.2,24.4,24.6,24.8,24.7,24.5,24.3,24.1,24.0,23.9,23.8,23.9,24.1,24.3,24.4,24.5,24.6,24.7,24.6,24.5,24.5,24.6,24.6]},
+ hum:{unit:"%",dec:0,v:[42,43,44,44,45,46,47,48,49,50,51,50,49,48,47,46,45,44,45,46,47,48,49,48,47,46,46,45,46,46]},
+ pm25:{unit:"µg/m³",dec:0,v:[26,25,24,23,22,21,20,19,18,17,16,17,18,19,21,22,23,22,20,19,18,17,16,15,16,17,18,17,18,18]},
+ power:{unit:"W",dec:1,v:[210,218,224,232,241,255,268,284,301,312,330,342,318,296,285,292,305,320,336,328,310,298,290,305,312,308,300,298,304,305]}
+};
+const nowVal={
+ weight:()=>devices.find(d=>d.id==="s7").weight,
+ temp:()=>devices.find(d=>d.id==="m1").temp,
+ hum:()=>devices.find(d=>d.id==="m1").hum,
+ pm25:()=>devices.find(d=>d.id==="m1").pm25,
+ power:()=>devices.filter(d=>d.sockets).flatMap(d=>d.sockets).reduce((a,b)=>a+b.p,0)
+};
+let mKey="weight",rKey="24h",chartState=null;
+function mkTimes(n,r){
+  if(r==="24h")return Array.from({length:n},(_,i)=>i===n-1?"现在":`${String(i*2).padStart(2,"0")}:00`);
+  if(r==="7d")return Array.from({length:n},(_,i)=>i===n-1?"今天":`12/${19+i}`);
+  return Array.from({length:n},(_,i)=>i===n-1?"今天":i<5?`11/${26+i}`:`12/${i-4}`);
+}
+function renderChart(){
+  const cfg=history[mKey],raw=cfg.v.slice();
+  raw[raw.length-1]=nowVal[mKey]();
+  const vals=rKey==="24h"?raw.slice(-12):rKey==="7d"?raw.filter((_,i)=>i%5===0||i===raw.length-1):raw;
+  const times=mkTimes(vals.length,rKey);
+  const labels=rKey==="24h"?["00:00","12:00","现在"]:rKey==="7d"?["12/19","12/22","今天"]:["11/26","12/10","今天"];
+  const W=340,H=146,L=10,R=10,T=12,B=26;
+  const min=Math.min(...vals),max=Math.max(...vals),span=Math.max(max-min,cfg.dec?0.2:1);
+  const lo=min-span*0.2,hi=max+span*0.2;
+  const x=i=>L+i*(W-L-R)/(vals.length-1),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const pts=vals.map((v,i)=>[x(i),y(v)]);
+  const line=pts.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const area=`${line} L${pts[pts.length-1][0].toFixed(1)} ${H-B} L${pts[0][0].toFixed(1)} ${H-B} Z`;
+  const grid=[0,.5,1].map(t=>`<line class="grid" x1="${L}" y1="${(T+t*(H-T-B)).toFixed(1)}" x2="${W-R}" y2="${(T+t*(H-T-B)).toFixed(1)}"/>`).join("");
+  const dots=pts.map((p,i)=>(i===0||i===pts.length-1)?`<circle class="pt" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5"/>`:"").join("");
+  const ax=labels.map((lb,i)=>`<text class="ax" x="${L+i*(W-L-R)/2}" y="${H-6}" text-anchor="${i===0?"start":i===2?"end":"middle"}">${lb}</text>`).join("");
+  const cur=`<line class="cursor" id="cursorLine" x1="0" y1="${T}" x2="0" y2="${H-B}"/><circle class="focus" id="focusPt" cx="0" cy="0" r="5"/>`;
+  $("#chart").innerHTML=grid+`<path class="area" d="${area}"/><path class="line" d="${line}"/>`+dots+ax+cur;
+  chartState={pts,vals,times,cfg,W,H,L,R};
+  hideTip();
+  const curVal=vals[vals.length-1],diff=curVal-vals[0];
+  $("#chartNow").textContent=`${curVal.toFixed(cfg.dec)} ${cfg.unit}`;
+  $("#chartDelta").textContent=`${diff>0?"+":""}${diff.toFixed(cfg.dec)} ${cfg.unit}`;
+  $("#chartMin").textContent=`最低 ${Math.min(...vals).toFixed(cfg.dec)}`;
+  $("#chartAvg").textContent=`均值 ${(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(cfg.dec)}`;
+  $("#chartMax").textContent=`最高 ${Math.max(...vals).toFixed(cfg.dec)}`;
+}
+function showTip(i){
+  const s=chartState;if(!s||i<0||i>=s.vals.length)return;
+  const [px,py]=s.pts[i];
+  const c=$("#cursorLine"),f=$("#focusPt");
+  c.setAttribute("x1",px);c.setAttribute("x2",px);c.setAttribute("opacity","1");
+  f.setAttribute("cx",px);f.setAttribute("cy",py);f.setAttribute("opacity","1");
+  $("#tipVal").textContent=`${s.vals[i].toFixed(s.cfg.dec)} ${s.cfg.unit}`;
+  $("#tipTime").textContent=s.times[i];
+  const tip=$("#chartTip");
+  tip.style.left=(px/s.W*100)+"%";tip.style.top=(py/s.H*100)+"%";
+  tip.classList.add("show");
+}
+function hideTip(){
+  $("#chartTip").classList.remove("show");
+  const c=$("#cursorLine"),f=$("#focusPt");
+  if(c)c.setAttribute("opacity","0");if(f)f.setAttribute("opacity","0");
+}
+function pickPoint(e){
+  const s=chartState;if(!s)return;
+  const r=$("#chart").getBoundingClientRect();
+  const vx=(e.clientX-r.left)/r.width*s.W;
+  const i=Math.round((vx-s.L)/(s.W-s.L-s.R)*(s.vals.length-1));
+  showTip(Math.max(0,Math.min(s.vals.length-1,i)));
+}
+$("#chart").onpointermove=pickPoint;
+$("#chart").onpointerleave=hideTip;
+$("#chart").onclick=pickPoint;
+$("#metricChips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;document.querySelectorAll("#metricChips .chip").forEach(x=>x.classList.toggle("on",x===b));mKey=b.dataset.m;renderChart()};
+$("#rangeBtns").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#rangeBtns button").forEach(x=>x.classList.toggle("on",x===b));rKey=b.dataset.r;renderChart()};
+document.querySelectorAll("[data-open]").forEach(el=>el.onclick=()=>openDetail(el.dataset.open));
+const records=[
+ {t:"今天 07:42",dev:"zS7 体重秤",cat:"weight",title:"体重测量",val:"63.4 kg",extra:"BMI 22.1 · 电量 85%"},
+ {t:"今天 07:40",dev:"zTH1 温湿度计",cat:"th",title:"温湿度上报",val:"23.8°C / 51%",extra:"电量 92% · 信号 -58 dBm"},
+ {t:"今天 07:15",dev:"zM1 空气检测仪",cat:"air",title:"空气质量",val:"PM2.5 18",extra:"甲醛 0.03 mg/m³ · 亮度 L3"},
+ {t:"今天 06:50",dev:"zTC1 客厅主排插",cat:"power",title:"功率采样",val:"292.4 W",extra:"3/4 路开启 · 220.4 V"},
+ {t:"今天 06:12",dev:"zA1 净化器",cat:"air",title:"风速同步",val:"2 档",extra:"出风 PM2.5 11 · 标准模式"},
+ {t:"昨天 22:10",dev:"ButtonMate",cat:"power",title:"按键触发",val:"第 17 次",extra:"玄关按键伴侣"},
+ {t:"昨天 21:36",dev:"zDC1 床头排插",cat:"power",title:"功率采样",val:"12.6 W",extra:"台灯开启"},
+ {t:"昨天 20:05",dev:"zM1 空气检测仪",cat:"air",title:"亮度定时",val:"亮度 L3",extra:"任务 3 · 19:00 触发"},
+ {t:"昨天 08:12",dev:"zS7 体重秤",cat:"weight",title:"体重测量",val:"63.5 kg",extra:"BMI 22.2"},
+ {t:"昨天 07:30",dev:"zTH1 温湿度计",cat:"th",title:"温湿度上报",val:"23.6°C / 49%",extra:"电量 92%"},
+ {t:"12/23 19:20",dev:"zTC1 客厅主排插",cat:"power",title:"功率采样",val:"318.0 W",extra:"4/4 路开启"},
+ {t:"12/23 07:45",dev:"zS7 体重秤",cat:"weight",title:"体重测量",val:"63.7 kg",extra:"BMI 22.3"}
+];
+let recFilter="all",recExpanded=false;
+function renderRecords(){
+  const f=records.filter(r=>recFilter==="all"||r.cat===recFilter);
+  const list=recExpanded?f:f.slice(0,6);
+  $("#recordList").innerHTML=list.map(r=>`<div class="rec">
+    <div class="dotc"></div>
+    <div class="body"><div class="r1">${r.title} · ${r.dev}</div><div class="r2">${r.extra}</div></div>
+    <div><div class="rv">${r.val}</div><div class="rt">${r.t}</div></div>
+  </div>`).join("")||`<div style="font-size:13px;color:var(--on-surface-variant);padding:10px 0">暂无记录</div>`;
+  $("#moreRecBtn").textContent=recExpanded?"收起记录":`展开更多记录（共 ${f.length} 条）`;
+}
+$("#recordChips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;document.querySelectorAll("#recordChips .chip").forEach(x=>x.classList.toggle("on",x===b));recFilter=b.dataset.f;recExpanded=false;renderRecords()};
+$("#moreRecBtn").onclick=()=>{recExpanded=!recExpanded;renderRecords()};
+$(".nav").onclick=e=>{const b=e.target.closest("button[data-tab]");if(b)navTo(b.dataset.tab)};
+$("#backBtn").onclick=()=>navTo("devices");
+$("#toDevicesBtn").onclick=()=>navTo("connect");
+$("#addBtn").onclick=()=>navTo("connect");
+$("#themeBtn").onclick=()=>navTo("settings");
+$("#moreBtn").onclick=()=>$("#menu").classList.toggle("open");
+document.querySelectorAll(".swatches i").forEach(el=>el.onclick=()=>{
+  document.querySelectorAll(".swatches i").forEach(x=>x.classList.remove("sel"));
+  el.classList.add("sel");
+  const [p,pc,opc]=themes[el.dataset.c];
+  document.documentElement.style.setProperty("--primary",p);
+  document.documentElement.style.setProperty("--primary-container",pc);
+  document.documentElement.style.setProperty("--on-primary-container",opc);
+  $("#menu").classList.remove("open");
+});
+$("#resetBtn").onclick=()=>{$("#menu").classList.remove("open");$("#homeStatus").textContent="离家已就绪 · MQTT 已连接";renderLists()};
+function scan(){ $("#homeStatus").textContent="正在通过 UDP 10181 / 10182 发现设备…";setTimeout(()=>$("#homeStatus").textContent=`发现 ${devices.length} 台设备 · MQTT 已连接`,900) }
+$("#scanBtn").onclick=scan;$("#scanBtn2").onclick=scan;
+$("#cmdBtn").onclick=()=>$("#homeStatus").textContent="adb connect 192.168.1.42:5555 · 见刷机指南";
+$("#syncAllBtn").onclick=()=>$("#syncAllBtn").textContent="已同步到全部设备";
+$("#search").oninput=e=>renderLists(e.target.value);
+renderLists();renderRecords();
+</script>
+</body>
+</html>
